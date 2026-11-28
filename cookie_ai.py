@@ -1,8 +1,29 @@
-import os, re, time, subprocess, streamlit as st, streamlit.components.v1 as components
+import os, re, json, time, subprocess, streamlit as st, streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
 st.set_page_config(page_title="Cookie", page_icon="https://githubusercontent.com", layout="wide")
+
+MEMORY_FILE = "cookie_memory.json"
+
+def load_memory():
+    if os.path.exists(MEMORY_FILE):
+        try:
+            with open(MEMORY_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                for k in ("chat", "sites", "videos"):
+                    data.setdefault(k, [])
+                return data
+        except Exception:
+            pass
+    return {"chat": [], "sites": [], "videos": []}
+
+def save_memory(mem):
+    with open(MEMORY_FILE, "w", encoding="utf-8") as f:
+        json.dump(mem, f, ensure_ascii=False, indent=2)
+
+if "memory" not in st.session_state:
+    st.session_state.memory = load_memory()
 
 HERO_HTML = """<div class="hero-card"><svg width="74" height="74" viewBox="0 0 140 140">
 <path d="M32 72 Q12 58 16 42" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16" cy="41" r="5" fill="#78350f"/>
@@ -16,6 +37,9 @@ HERO_HTML = """<div class="hero-card"><svg width="74" height="74" viewBox="0 0 1
 <div><div style="font-size:1.4rem;font-weight:900;color:#000;">Hey bestie, I'm Cookie! 🍪☁️✨</div>
 <div style="font-size:0.95rem;color:#000;font-weight:700;">Your warm cloud best friend, personal tutor, web publisher & video creator</div></div></div>"""
 
+st.markdown(HERO_HTML, unsafe_allow_html=True)
+nav = st.radio("Workspace", ["💗 1. Chat & Study Tutor", "☕ 2. Websites & AI Assistants", "🩶 3. Video Maker"], horizontal=True, label_visibility="collapsed")
+
 with st.sidebar:
     st.markdown("## ☁️🍪 Cookie Cloud")
     api_key = st.text_input("Google AI Studio API Key", type="password", placeholder="Paste your API key...")
@@ -23,12 +47,11 @@ with st.sidebar:
     accent = st.color_picker("Custom Accent Glow", "#ec4899")
     low_data = st.toggle("📶 Low-Data Mode", value=False)
     portfolio_url = st.text_input("Portfolio URL", value="https://vercel.app")
-    if st.button("🧹 Clear Chat History", use_container_width=True):
-        st.session_state.messages = []
+    if st.button("🧹 Clear Current Tab History", use_container_width=True):
+        tab_key = "chat" if "1." in nav else ("sites" if "2." in nav else "videos")
+        st.session_state.memory[tab_key] = []
+        save_memory(st.session_state.memory)
         st.rerun()
-
-st.markdown(HERO_HTML, unsafe_allow_html=True)
-nav = st.radio("Workspace", ["💗 1. Chat & Study Tutor", "☕ 2. Websites & AI Assistants", "🩶 3. Video Maker"], horizontal=True, label_visibility="collapsed")
 
 tab_color = {
     "💗 1. Chat & Study Tutor": "#f8d7f0",
@@ -85,28 +108,28 @@ section.main .block-container > div > div > div:nth-child(n+4){{animation:bubble
 div[data-testid="stChatMessage"]{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important;}}
 </style>""", unsafe_allow_html=True)
 
-if "messages" not in st.session_state: st.session_state.messages = []
-
 if nav == "💗 1. Chat & Study Tutor":
     mode = st.selectbox("Cookie Mode", ("Best-Friend Chat (Warm & Fun)", "Step-by-Step Teacher & Quiz Tutor", "Python & Coding Bestie"))
     chat_box = st.container()
-    for m in st.session_state.messages:
+    for m in st.session_state.memory["chat"]:
         if m.get("content"):
-            with chat_box.chat_message(m["role"], avatar=("🍪" if m["role"]=="assistant" else "💖")):
+            with chat_box.chat_message(m["role"], avatar=("🍪" if m["role"] == "assistant" else "💖")):
                 st.markdown(m["content"])
-    col_plus1, col_box1 = st.columns([1, 11])
+    col_plus1, col_box1 = st.columns([0.08, 0.92])
     with col_plus1:
         with st.popover("📷+"):
             up1 = st.file_uploader("Add study files, photos, videos or code", type=["txt", "md", "py", "csv", "pdf", "png", "jpg", "mp4"], key="u1")
     with col_box1:
         with st.form("f1", clear_on_submit=True):
-            ic1, ic2 = st.columns([5, 1])
+            ic1, ic2 = st.columns([0.84, 0.16])
             prompt = ic1.text_input("Chat", label_visibility="collapsed", placeholder="Message Cookie like ChatGPT...")
             sent = ic2.form_submit_button("Send 🍪", use_container_width=True)
     if sent and prompt.strip():
-        if not api_key: chat_box.error("Paste your API key in the lavender sidebar first, bestie!")
+        if not api_key:
+            chat_box.error("Paste your API key in the lavender sidebar first, bestie!")
         else:
-            st.session_state.messages.append({"role": "user", "content": prompt.strip()})
+            st.session_state.memory["chat"].append({"role": "user", "content": prompt.strip()})
+            save_memory(st.session_state.memory)
             with chat_box.chat_message("user", avatar="💖"):
                 st.markdown(prompt.strip())
             with chat_box.chat_message("assistant", avatar="🍪"):
@@ -114,84 +137,3 @@ if nav == "💗 1. Chat & Study Tutor":
                 box.markdown('<div class="think">☁️🍪 Cookie is thinking... ✨</div>', unsafe_allow_html=True)
                 try:
                     client = genai.Client(api_key=api_key.strip())
-                    contents = [f"Mode: {mode}. Reply warmly as Cookie:\n" + "\n".join([f"{x['role']}: {x['content']}" for x in st.session_state.messages[-6:]])]
-                    if up1: contents.append(types.Part.from_bytes(data=up1.getvalue(), mime_type=up1.type or "text/plain"))
-                    reply = ""
-                    for ch in client.models.generate_content_stream(model=model_choice, contents=contents):
-                        if ch.text: reply += ch.text; box.markdown(reply + " ▌")
-                    box.markdown(reply)
-                    st.session_state.messages.append({"role": "assistant", "content": reply})
-                except Exception as e: box.empty(); st.error(f"Error: {e}")
-
-elif nav == "☕ 2. Websites & AI Assistants":
-    st.subheader("☕ Mocha & Latte Studio — Websites & 24/7 AI Assistants")
-    m1, m2 = st.columns(2)
-    with m1:
-        b_name = st.text_input("Brand Name", value="iGlow Med Spa")
-        b_city = st.text_input("City", value="Beverly Hills, LA")
-    with m2:
-        b_theme = st.selectbox("Website Theme", ("Warm Mocha, Latte & Gold", "Lilac Pink Clouds", "Clean Medical White"))
-        deploy = st.checkbox("🚀 Auto-Publish Live to Vercel", value=False)
-    p_plus2, p_box2, p_btn2 = st.columns([1, 9, 2])
-    with p_plus2:
-        with st.popover("📷+"):
-            up2 = st.file_uploader("Add logo, photos, video or brand brief", type=["png", "jpg", "pdf", "txt", "mp4"], key="u2")
-    b_info = p_box2.text_input("Services & Pricing", value="Botox, Emface ($100 consult), IV Therapy, Consultations ($250 deposit)", label_visibility="collapsed")
-    if p_btn2.button("Create & Publish ✨", type="primary", use_container_width=True):
-        if not api_key:
-            st.error("Paste your API key in the sidebar first!")
-        else:
-            st.info("☁️🍪 Cookie is building your Latte website + 24/7 AI assistant...")
-            try:
-                client = genai.Client(api_key=api_key.strip())
-                slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
-                p = f"Create a complete single-file responsive animated HTML5+CSS+JS website for {b_name} in {b_city}. Services: {b_info}. Theme: {b_theme}. Include a working floating 24/7 AI Concierge chat widget in the bottom-right corner. Return ONLY raw HTML starting with <!DOCTYPE html>."
-                html = re.sub(r"^```html\s*|\s*```$", "", client.models.generate_content(model=model_choice, contents=p).text.strip(), flags=re.MULTILINE)
-                folder = os.path.join(os.getcwd(), "cookie_sites", slug)
-                os.makedirs(folder, exist_ok=True)
-                with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-                    f.write(html)
-                st.session_state["html"] = html
-                st.session_state["slug"] = slug
-                if deploy:
-                    res = subprocess.run(["vercel", "--prod", "--yes"], cwd=folder, capture_output=True, text=True, shell=True)
-                    urls = [l.strip() for l in res.stdout.splitlines() if l.strip().startswith("https://")]
-                    if urls:
-                        st.success(f"🌍 Live URL: {urls[-1]}")
-            except Exception as e:
-                st.error(f"Build error: {e}")
-    if "html" in st.session_state:
-        st.download_button("⬇️ Download index.html", data=st.session_state["html"], file_name=f"{st.session_state['slug']}.html", mime="text/html")
-        if not low_data:
-            components.html(st.session_state["html"], height=640, scrolling=True)
-
-elif nav == "🩶 3. Video Maker":
-    st.subheader("🩶 Cloud Grey Studio — AI Video Maker")
-    v_ratio = st.selectbox("Video Aspect Ratio", ("16:9", "9:16"))
-    v_plus3, v_box3, v_btn3 = st.columns([1, 9, 2])
-    with v_plus3:
-        with st.popover("📷+"):
-            up3 = st.file_uploader("Add reference image, clip or script", type=["png", "jpg", "mp4", "txt"], key="u3")
-    v_prompt = v_box3.text_input("Video Prompt", value="Warm happy pastel clouds floating at sunset with soft sparkles over a crystal lake, cinematic 4k", label_visibility="collapsed")
-    if v_btn3.button("Make Video 🎬✨", type="primary", use_container_width=True):
-        if not api_key:
-            st.error("Paste your API key in the sidebar first!")
-        else:
-            st.info("☁️🍪 Cookie is creating your AI video (~40 seconds)...")
-            try:
-                client = genai.Client(api_key=api_key.strip())
-                op = client.models.generate_videos(model="veo-2.0-generate-001", prompt=v_prompt.strip(), config=types.GenerateVideosConfig(aspect_ratio=v_ratio))
-                while not op.done:
-                    time.sleep(5)
-                    op = client.operations.get(op)
-                if op.response and op.response.generated_videos:
-                    vid = op.response.generated_videos[0]
-                    os.makedirs("cookie_videos", exist_ok=True)
-                    path = os.path.join("cookie_videos", f"cookie_{int(time.time())}.mp4")
-                    client.files.download(file=vid.video)
-                    vid.video.save(path)
-                    st.session_state["vid"] = path
-            except Exception as e:
-                st.error(f"Video note: {e}")
-    if "vid" in st.session_state and os.path.exists(st.session_state["vid"]):
-        st.video(st.session_state["vid"])
