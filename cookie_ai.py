@@ -133,4 +133,30 @@ elif nav == "☕ 2. Websites & AI Assistants":
         active_site = saved_sites[min(st.session_state.active_site_idx, len(saved_sites) - 1)]
         st.markdown(f"**✨ Viewing Website:** {active_site['brand']} ({active_site['city']})")
         st.download_button("⬇️ Download Selected index.html", data=active_site["html"], file_name=f"{active_site['slug']}.html", mime="text/html")
+                if not low_data: components.html(active_site["html"], height=640, scrolling=True)
+
+elif nav == "🩶 3. Video Maker":
+    st.subheader("🩶 Cloud Grey Studio — AI Video Maker")
+    v_ratio = st.selectbox("Video Aspect Ratio", ("16:9", "9:16"))
+    v1, v2, v3 = st.columns([0.08, 0.72, 0.20])
+    with v1:
+        with st.popover("📷+"): up3 = st.file_uploader("Add reference image", type=["png", "jpg", "mp4", "txt"], key="u3")
+    v_prompt = v2.text_input("Video Prompt", value="Warm happy pastel clouds floating at sunset with soft sparkles over a crystal lake, cinematic 4k", label_visibility="collapsed")
+    if v3.button("Make Video 🎬✨", type="primary", use_container_width=True):
+        if not api_key: st.error("Paste your API key in the sidebar first!")
+        else:
+            st.info("☁️🍪 Cookie is creating your AI video (~40 seconds)...")
+            try:
+                client = genai.Client(api_key=api_key.strip())
+                op = client.models.generate_videos(model="veo-2.0-generate-001", prompt=v_prompt.strip(), config=types.GenerateVideosConfig(aspect_ratio=v_ratio))
+                while not op.done: time.sleep(5); op = client.operations.get(op)
+                if op.response and op.response.generated_videos:
+                    vid = op.response.generated_videos; os.makedirs("cookie_videos", exist_ok=True)
+                    path = os.path.join("cookie_videos", f"cookie_{int(time.time())}.mp4")
+                    client.files.download(file=vid.video); vid.video.save(path)
+                    st.session_state.memory["videos"].append({"prompt": v_prompt.strip(), "path": path}); save_memory(st.session_state.memory); st.rerun()
+            except Exception as e: st.error(f"Video note: {e}")
+    for v in reversed(st.session_state.memory["videos"]):
+        st.markdown(f"**🎬 Prompt:** {v['prompt']}")
+        if os.path.exists(v["path"]): st.video(v["path"])
 
