@@ -16,7 +16,7 @@ def load_memory():
                 data.setdefault("videos", [])
                 if "chat" in data and data["chat"] and not data["threads"]:
                     tid = str(uuid.uuid4())[:8]
-                    first_msg = data["chat"][0]["content"] if isinstance(data["chat"], list) else "Saved Chat"
+                    first_msg = data["chat"]["content"] if isinstance(data["chat"], list) else "Saved Chat"
                     data["threads"][tid] = {"title": first_msg[:28], "messages": data["chat"]}
                 return data
         except Exception:
@@ -91,16 +91,3 @@ st.session_state["fade_id"] = fade_id
 CLOUD_PATTERN = "radial-gradient(circle at 12% 18%, rgba(255,255,255,0.92) 0 42px, transparent 44px), radial-gradient(circle at 16% 15%, rgba(255,255,255,0.92) 0 54px, transparent 56px), radial-gradient(circle at 21% 18%, rgba(255,255,255,0.92) 0 40px, transparent 42px), radial-gradient(circle at 72% 28%, rgba(255,255,255,0.88) 0 38px, transparent 40px), radial-gradient(circle at 76% 25%, rgba(255,255,255,0.88) 0 50px, transparent 52px), radial-gradient(circle at 81% 28%, rgba(255,255,255,0.88) 0 36px, transparent 38px), radial-gradient(circle at 38% 76%, rgba(255,255,255,0.88) 0 44px, transparent 46px), radial-gradient(circle at 43% 73%, rgba(255,255,255,0.88) 0 56px, transparent 58px), radial-gradient(circle at 48% 76%, rgba(255,255,255,0.88) 0 40px, transparent 42px), radial-gradient(circle at 28% 22%, rgba(255,255,255,0.98) 0 3px, transparent 4px), radial-gradient(circle at 64% 16%, rgba(255,255,255,0.98) 0 3.5px, transparent 4.5px), radial-gradient(circle at 85% 65%, rgba(255,255,255,0.98) 0 3px, transparent 4px)"
 anim_css = "none" if low_data else "cloudMove 18s ease-in-out infinite alternate"
 
-CSS_BLOCK = ()
-    "<style>"
-    "html, body, [class*='css'], .stApp, p, label, span, h1, h2, h3, div, input, textarea, button { font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', 'Segoe UI', sans-serif !important; font-weight: 800 !important; }"
-    "span[data-testid='stIconMaterial'] { font-family: 'Material Symbols Rounded' !important; font-weight: 400 !important; }"
-    "@keyframes bubblePop { 0% { opacity: 0; transform: scale(0.86) translateY(18px); border-radius: 50%; } 65% { opacity: 1; transform: scale(1.015) translateY(-3px); border-radius: 28px; } 100% { opacity: 1; transform: scale(1) translateY(0px); } }"
-    "@keyframes ringBurst { 0% { box-shadow: 0 0 0 0px rgba(244, 114, 182, 0.75); } 100% { box-shadow: 0 0 0 28px rgba(244, 114, 182, 0); } }"
-    "@keyframes cloudMove { 0% { background-position: 0px 0px,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0; } 100% { background-position: 120px 30px,120px 30px,120px 30px,-100px 20px,-100px 20px,-100px 20px,90px -25px,90px -25px,90px -25px,15px -15px,-15px 15px,10px -10px; } }"
-    "@keyframes bob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(2deg); } }"
-    "@keyframes blink { 0%,92%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }"
-    "@keyframes heroGlow { 0%,100% { box-shadow: 0 6px 20px rgba(236,72,153,0.18); } 50% { box-shadow: 0 10px 28px rgba(192,132,252,0.38); } }"
-    f"@keyframes colorFade_{fade_id} {{ 0% {{ background-color: {prev_color}; }} 100% {{ background-color: {tab_color}; }} }}"
-    ".block-container { max-width: 96% !important; padding: 1rem 2rem 4rem 2rem !important; }"
-    "header[data-testid='stHeader'] { background: transparent !important; }"
