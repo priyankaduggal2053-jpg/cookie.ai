@@ -16,7 +16,7 @@ def load_memory():
                 data.setdefault("videos", [])
                 if "chat" in data and data["chat"] and not data["threads"]:
                     tid = str(uuid.uuid4())[:8]
-                    first_msg = data["chat"][0]["content"] if isinstance(data["chat"], list) else "Saved Chat ✨"
+                    first_msg = data["chat"][0]["content"] if isinstance(data["chat"], list) else "Saved Chat"
                     data["threads"][tid] = {"title": first_msg[:28], "messages": data["chat"]}
                 return data
         except Exception:
@@ -132,7 +132,9 @@ radial-gradient(circle at 64% 16%, rgba(255,255,255,0.98) 0 3.5px, transparent 4
 radial-gradient(circle at 85% 65%, rgba(255,255,255,0.98) 0 3px, transparent 4px)
 """
 
-st.markdown(f"""<style>
+anim_css = "none" if low_data else "cloudMove 18s ease-in-out infinite alternate"
+
+CSS_BLOCK = f"""<style>
 html, body, [class*="css"], .stApp, p, label, span, h1, h2, h3, div, input, textarea, button {{ font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', 'Segoe UI', sans-serif !important; font-weight: 800 !important; }}
 span[data-testid="stIconMaterial"] {{ font-family: 'Material Symbols Rounded' !important; font-weight: 400 !important; }}
 @keyframes bubblePop {{ 0% {{ opacity: 0; transform: scale(0.86) translateY(18px); border-radius: 50%; }} 65% {{ opacity: 1; transform: scale(1.015) translateY(-3px); border-radius: 28px; }} 100% {{ opacity: 1; transform: scale(1) translateY(0px); }} }}
