@@ -1,9 +1,10 @@
-st.components.v1.html("""<script>var l=window.parent.document.createElement('link');l.rel='apple-touch-icon';l.href='https://githubusercontent.com;</script>""", height=0)
+
 ﻿import os, re, time, subprocess, streamlit as st, streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
-st.set_page_config(page_title="Cookie", page_icon="🍪", layout="wide")
+st.set_page_config(page_title="Cookie", page_icon="https://githubusercontent.com", layout="wide")
+
 
 HERO_HTML = """<div class="hero-card"><svg width="74" height="74" viewBox="0 0 140 140">
 <path d="M32 72 Q12 58 16 42" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16" cy="41" r="5" fill="#78350f"/>
