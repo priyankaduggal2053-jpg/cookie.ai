@@ -132,7 +132,7 @@ elif nav == "☕ 2. Websites & AI Assistants":
     with m2:
         b_theme = st.selectbox("Website Theme", ("Warm Mocha, Latte & Gold", "Lilac Pink Clouds", "Clean Medical White"))
         deploy = st.checkbox("🚀 Auto-Publish Live to Vercel", value=False)
-    p_plus2, p_box2, p_btn2 = st.columns([1, 7, 2])
+    p_plus2, p_box2, p_btn2 = st.columns([1, 9, 2])
     with p_plus2:
         with st.popover("📷+"):
             up2 = st.file_uploader("Add logo, photos, video or brand brief", type=["png", "jpg", "pdf", "txt", "mp4"], key="u2")
@@ -168,7 +168,7 @@ elif nav == "☕ 2. Websites & AI Assistants":
 elif nav == "🩶 3. Video Maker":
     st.subheader("🩶 Cloud Grey Studio — AI Video Maker")
     v_ratio = st.selectbox("Video Aspect Ratio", ("16:9", "9:16"))
-    v_plus3, v_box3, v_btn3 = st.columns([1, 7, 2])
+    v_plus3, v_box3, v_btn3 = st.columns([1, 9, 2])
     with v_plus3:
         with st.popover("📷+"):
             up3 = st.file_uploader("Add reference image, clip or script", type=["png", "jpg", "mp4", "txt"], key="u3")
@@ -195,4 +195,3 @@ elif nav == "🩶 3. Video Maker":
                 st.error(f"Video note: {e}")
     if "vid" in st.session_state and os.path.exists(st.session_state["vid"]):
         st.video(st.session_state["vid"])
-
