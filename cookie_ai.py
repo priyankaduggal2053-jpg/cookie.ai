@@ -124,3 +124,75 @@ if nav == "💗 1. Chat & Study Tutor":
                 except Exception as e: box.empty(); st.error(f"Error: {e}")
 
 elif nav == "☕ 2. Websites & AI Assistants":
+    st.subheader("☕ Mocha & Latte Studio — Websites & 24/7 AI Assistants")
+    m1, m2 = st.columns(2)
+    with m1:
+        b_name = st.text_input("Brand Name", value="iGlow Med Spa")
+        b_city = st.text_input("City", value="Beverly Hills, LA")
+    with m2:
+        b_theme = st.selectbox("Website Theme", ("Warm Mocha, Latte & Gold", "Lilac Pink Clouds", "Clean Medical White"))
+        deploy = st.checkbox("🚀 Auto-Publish Live to Vercel", value=False)
+    p_plus2, p_box2, p_btn2 = st.columns([1, 7, 2])
+    with p_plus2:
+        with st.popover("📷+"):
+            up2 = st.file_uploader("Add logo, photos, video or brand brief", type=["png", "jpg", "pdf", "txt", "mp4"], key="u2")
+    b_info = p_box2.text_input("Services & Pricing", value="Botox, Emface ($100 consult), IV Therapy, Consultations ($250 deposit)", label_visibility="collapsed")
+    if p_btn2.button("Create & Publish ✨", type="primary", use_container_width=True):
+        if not api_key:
+            st.error("Paste your API key in the sidebar first!")
+        else:
+            st.info("☁️🍪 Cookie is building your Latte website + 24/7 AI assistant...")
+            try:
+                client = genai.Client(api_key=api_key.strip())
+                slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
+                p = f"Create a complete single-file responsive animated HTML5+CSS+JS website for {b_name} in {b_city}. Services: {b_info}. Theme: {b_theme}. Include a working floating 24/7 AI Concierge chat widget in the bottom-right corner. Return ONLY raw HTML starting with <!DOCTYPE html>."
+                html = re.sub(r"^```html\s*|\s*```$", "", client.models.generate_content(model=model_choice, contents=p).text.strip(), flags=re.MULTILINE)
+                folder = os.path.join(os.getcwd(), "cookie_sites", slug)
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+                    f.write(html)
+                st.session_state["html"] = html
+                st.session_state["slug"] = slug
+                if deploy:
+                    res = subprocess.run(["vercel", "--prod", "--yes"], cwd=folder, capture_output=True, text=True, shell=True)
+                    urls = [l.strip() for l in res.stdout.splitlines() if l.strip().startswith("https://")]
+                    if urls:
+                        st.success(f"🌍 Live URL: {urls[-1]}")
+            except Exception as e:
+                st.error(f"Build error: {e}")
+    if "html" in st.session_state:
+        st.download_button("⬇️ Download index.html", data=st.session_state["html"], file_name=f"{st.session_state['slug']}.html", mime="text/html")
+        if not low_data:
+            components.html(st.session_state["html"], height=640, scrolling=True)
+
+elif nav == "🩶 3. Video Maker":
+    st.subheader("🩶 Cloud Grey Studio — AI Video Maker")
+    v_ratio = st.selectbox("Video Aspect Ratio", ("16:9", "9:16"))
+    v_plus3, v_box3, v_btn3 = st.columns([1, 7, 2])
+    with v_plus3:
+        with st.popover("📷+"):
+            up3 = st.file_uploader("Add reference image, clip or script", type=["png", "jpg", "mp4", "txt"], key="u3")
+    v_prompt = v_box3.text_input("Video Prompt", value="Warm happy pastel clouds floating at sunset with soft sparkles over a crystal lake, cinematic 4k", label_visibility="collapsed")
+    if v_btn3.button("Make Video 🎬✨", type="primary", use_container_width=True):
+        if not api_key:
+            st.error("Paste your API key in the sidebar first!")
+        else:
+            st.info("☁️🍪 Cookie is creating your AI video (~40 seconds)...")
+            try:
+                client = genai.Client(api_key=api_key.strip())
+                op = client.models.generate_videos(model="veo-2.0-generate-001", prompt=v_prompt.strip(), config=types.GenerateVideosConfig(aspect_ratio=v_ratio))
+                while not op.done:
+                    time.sleep(5)
+                    op = client.operations.get(op)
+                if op.response and op.response.generated_videos:
+                    vid = op.response.generated_videos[0]
+                    os.makedirs("cookie_videos", exist_ok=True)
+                    path = os.path.join("cookie_videos", f"cookie_{int(time.time())}.mp4")
+                    client.files.download(file=vid.video)
+                    vid.video.save(path)
+                    st.session_state["vid"] = path
+            except Exception as e:
+                st.error(f"Video note: {e}")
+    if "vid" in st.session_state and os.path.exists(st.session_state["vid"]):
+        st.video(st.session_state["vid"])
+
