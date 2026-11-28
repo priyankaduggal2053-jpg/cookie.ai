@@ -133,7 +133,7 @@ elif nav == "☕ 2. Websites & AI Assistants":
         active_site = saved_sites[min(st.session_state.active_site_idx, len(saved_sites) - 1)]
         st.markdown(f"**✨ Viewing Website:** {active_site['brand']} ({active_site['city']})")
         st.download_button("⬇️ Download Selected index.html", data=active_site["html"], file_name=f"{active_site['slug']}.html", mime="text/html")
-                if not low_data: components.html(active_site["html"], height=640, scrolling=True)
+        if not low_data: components.html(active_site["html"], height=640, scrolling=True)
 
 elif nav == "🩶 3. Video Maker":
     st.subheader("🩶 Cloud Grey Studio — AI Video Maker")
