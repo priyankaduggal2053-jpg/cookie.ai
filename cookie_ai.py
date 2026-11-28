@@ -91,7 +91,7 @@ st.session_state["fade_id"] = fade_id
 CLOUD_PATTERN = "radial-gradient(circle at 12% 18%, rgba(255,255,255,0.92) 0 42px, transparent 44px), radial-gradient(circle at 16% 15%, rgba(255,255,255,0.92) 0 54px, transparent 56px), radial-gradient(circle at 21% 18%, rgba(255,255,255,0.92) 0 40px, transparent 42px), radial-gradient(circle at 72% 28%, rgba(255,255,255,0.88) 0 38px, transparent 40px), radial-gradient(circle at 76% 25%, rgba(255,255,255,0.88) 0 50px, transparent 52px), radial-gradient(circle at 81% 28%, rgba(255,255,255,0.88) 0 36px, transparent 38px), radial-gradient(circle at 38% 76%, rgba(255,255,255,0.88) 0 44px, transparent 46px), radial-gradient(circle at 43% 73%, rgba(255,255,255,0.88) 0 56px, transparent 58px), radial-gradient(circle at 48% 76%, rgba(255,255,255,0.88) 0 40px, transparent 42px), radial-gradient(circle at 28% 22%, rgba(255,255,255,0.98) 0 3px, transparent 4px), radial-gradient(circle at 64% 16%, rgba(255,255,255,0.98) 0 3.5px, transparent 4.5px), radial-gradient(circle at 85% 65%, rgba(255,255,255,0.98) 0 3px, transparent 4px)"
 anim_css = "none" if low_data else "cloudMove 18s ease-in-out infinite alternate"
 
-CSS_BLOCK = (
+CSS_BLOCK = ()
     "<style>"
     "html, body, [class*='css'], .stApp, p, label, span, h1, h2, h3, div, input, textarea, button { font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', 'Segoe UI', sans-serif !important; font-weight: 800 !important; }"
     "span[data-testid='stIconMaterial'] { font-family: 'Material Symbols Rounded' !important; font-weight: 400 !important; }"
