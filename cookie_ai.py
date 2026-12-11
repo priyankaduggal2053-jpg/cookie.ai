@@ -104,8 +104,8 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
         return False, f"Video engine note: {e}"
     finally:
         if os.path.exists(html_path):
-            os.remove(html_path)
-            if "memory" not in st.session_state or not isinstance(st.session_state.memory, dict):
+            os.remove(html_path) 
+if "memory" not in st.session_state or not isinstance(st.session_state.memory, dict):
     st.session_state.memory = load_memory()
 for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", [])):
     st.session_state.memory.setdefault(k, v)
