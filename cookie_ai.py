@@ -1,10 +1,39 @@
-import os, re, io, json, time, uuid, base64, zipfile, calendar, datetime, subprocess, tempfile, urllib.request
+import os, re, io, json, time, uuid, base64, socket, threading, calendar, datetime, subprocess, tempfile
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from functools import partial
 import streamlit as st, streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
 st.set_page_config(page_title="Cookie", page_icon="https://githubusercontent.com", layout="wide")
 MEMORY_FILE = "cookie_memory.json"
+SITES_DIR = os.path.join(os.getcwd(), "cookie_sites")
+VIDEOS_DIR = os.path.join(os.getcwd(), "cookie_videos")
+os.makedirs(SITES_DIR, exist_ok=True)
+os.makedirs(VIDEOS_DIR, exist_ok=True)
+
+# ---------------------------------------------------------
+# BUILT-IN SELF-HOSTED WEB SERVER (OWN DOMAIN / SERVER)
+# ---------------------------------------------------------
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+@st.cache_resource
+def start_own_web_server(port=8505):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return True, port
+        handler = partial(QuietHandler, directory=SITES_DIR)
+        server = ThreadingHTTPServer(("0.0.0.0", port), handler)
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        return True, port
+    except Exception as e:
+        return False, str(e)
+
+SERVER_OK, SERVER_INFO = start_own_web_server(8505)
 
 def load_memory():
     if os.path.exists(MEMORY_FILE):
@@ -38,21 +67,7 @@ def preview_uploaded_media(up_file, label="📎 Preview Uploaded Media"):
         else:
             st.code(raw.decode("utf-8", errors="replace")[:4000])
 
-def publish_to_netlify(html_code, token, site_id=""):
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("index.html", html_code.encode("utf-8"))
-    zip_bytes = buf.getvalue()
-    url = f"https://netlify.com{site_id.strip()}/deploys" if site_id.strip() else "https://netlify.com"
-    req = urllib.request.Request(url, data=zip_bytes, method="POST")
-    req.add_header("Authorization", f"Bearer {token.strip()}")
-    req.add_header("Content-Type", "application/zip")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-        live_url = res.get("ssl_url") or res.get("deploy_ssl_url") or res.get("url")
-        return live_url, res.get("site_id") or res.get("id", "")
-
-def record_site_reel(html_code, out_path):
+def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=True, duration_ms=7000):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -64,17 +79,20 @@ def record_site_reel(html_code, out_path):
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
-            ctx = browser.new_context(viewport={"width": 430, "height": 932}, record_video_dir=vid_dir, record_video_size={"width": 720, "height": 1560})
+            ctx = browser.new_context(viewport={"width": width, "height": height}, record_video_dir=vid_dir, record_video_size={"width": width, "height": height})
             page = ctx.new_page()
-            page.goto(f"file://{html_path}", wait_until="networkidle", timeout=20000)
-            page.wait_for_timeout(1200)
-            total_h = page.evaluate("document.body.scrollHeight")
-            for y in range(0, min(total_h, 4500), 180):
-                page.evaluate(f"window.scrollTo({{top: {y}, behavior: 'smooth'}})")
-                page.wait_for_timeout(200)
-            page.wait_for_timeout(600)
-            page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-            page.wait_for_timeout(800)
+            page.goto(f"file://{html_path}", wait_until="networkidle", timeout=25000)
+            page.wait_for_timeout(1000)
+            if scroll_mode:
+                total_h = page.evaluate("document.body.scrollHeight")
+                for y in range(0, min(total_h, 4500), 180):
+                    page.evaluate(f"window.scrollTo({{top: {y}, behavior: 'smooth'}})")
+                    page.wait_for_timeout(200)
+                page.wait_for_timeout(600)
+                page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+                page.wait_for_timeout(800)
+            else:
+                page.wait_for_timeout(duration_ms)
             vid_file = page.video.path()
             ctx.close()
             browser.close()
@@ -86,7 +104,7 @@ def record_site_reel(html_code, out_path):
             return True, out_path
         return False, "Video file was not created."
     except Exception as e:
-        return False, f"Recorder note: {e}"
+        return False, f"Video engine note: {e}"
     finally:
         if os.path.exists(html_path):
             os.remove(html_path)
@@ -103,14 +121,14 @@ if "active_thread" not in st.session_state or st.session_state.active_thread not
 if "active_site_idx" not in st.session_state:
     st.session_state.active_site_idx = len(st.session_state.memory["sites"]) - 1 if st.session_state.memory["sites"] else 0
 
-HERO = '<div class="hero-card"><svg class="cookie-mascot" width="74" height="74" viewBox="0 0 140 140"><path d="M32 72 Q12 58 16 42" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16" cy="41" r="5" fill="#78350f"/><path d="M108 72 Q126 84 122 98" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="122" cy="99" r="5" fill="#78350f"/><path d="M55 106 L52 128 L42 128 M85 106 L88 128 L98 128" stroke="#78350f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="70" cy="70" r="42" fill="#d99b52" stroke="#92400e" stroke-width="4"/><circle cx="70" cy="70" r="37" fill="#e6b16a"/><circle cx="48" cy="52" r="4.5" fill="#451a03"/><circle cx="92" cy="50" r="4" fill="#451a03"/><circle cx="46" cy="84" r="4" fill="#451a03"/><circle cx="93" cy="82" r="4.5" fill="#451a03"/><circle class="cookie-eye" cx="57" cy="66" r="4.5" fill="#000"/><circle class="cookie-eye" cx="83" cy="66" r="4.5" fill="#000"/><ellipse cx="49" cy="74" rx="5" ry="3" fill="#f472b6"/><ellipse cx="91" cy="74" rx="5" ry="3" fill="#f472b6"/><path d="M58 77 Q70 90 82 77" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><div style="font-size:1.4rem;font-weight:900;color:#000;">Hey bestie, I\'m Cookie! 🍪☁️✨</div><div style="font-size:0.95rem;color:#000;font-weight:700;">All-in-One AI Studio: Tutor, Live Web/App Publisher, Batch Video Maker, Code/Prompt Lab, Novels & Business Calendar</div></div></div>'
+HERO = '<div class="hero-card"><svg class="cookie-mascot" width="74" height="74" viewBox="0 0 140 140"><path d="M32 72 Q12 58 16 42" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16" cy="41" r="5" fill="#78350f"/><path d="M108 72 Q126 84 122 98" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="122" cy="99" r="5" fill="#78350f"/><path d="M55 106 L52 128 L42 128 M85 106 L88 128 L98 128" stroke="#78350f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="70" cy="70" r="42" fill="#d99b52" stroke="#92400e" stroke-width="4"/><circle cx="70" cy="70" r="37" fill="#e6b16a"/><circle cx="48" cy="52" r="4.5" fill="#451a03"/><circle cx="92" cy="50" r="4" fill="#451a03"/><circle cx="46" cy="84" r="4" fill="#451a03"/><circle cx="93" cy="82" r="4.5" fill="#451a03"/><circle class="cookie-eye" cx="57" cy="66" r="4.5" fill="#000"/><circle class="cookie-eye" cx="83" cy="66" r="4.5" fill="#000"/><ellipse cx="49" cy="74" rx="5" ry="3" fill="#f472b6"/><ellipse cx="91" cy="74" rx="5" ry="3" fill="#f472b6"/><path d="M58 77 Q70 90 82 77" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><div style="font-size:1.4rem;font-weight:900;color:#000;">Hey bestie, I\'m Cookie! 🍪☁️✨</div><div style="font-size:0.95rem;color:#000;font-weight:700;">Self-Hosted Web/App Server, Free Motion Video Studio, Roblox Luau & Code Lab, Novels & Business Calendar</div></div></div>'
 st.markdown(HERO, unsafe_allow_html=True)
 
 TABS = [
     "💗 1. Chat & Tutor",
-    "☕ 2. Web & App Publisher",
-    "🩶 3. Video & Reel Studio",
-    "💜 4. Prompt & Code Lab",
+    "☕ 2. Own-Server Web & Apps",
+    "🩶 3. Free Video & Reel Studio",
+    "💜 4. Roblox & Code Lab",
     "🎨 5. Coloring Books & Novels",
     "📅 6. Business Calendar"
 ]
@@ -120,9 +138,12 @@ with st.sidebar:
     st.markdown("## ☁️🍪 Cookie Cloud")
     api_key = st.text_input("Google AI Studio API Key", type="password", placeholder="Paste your Gemini API key...")
     model_choice = st.selectbox("Speed Model", ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-pro"), index=0)
-    with st.expander("🚀 Live Server / Domain Keys"):
-        netlify_token = st.text_input("Netlify Personal Access Token", type="password", placeholder="nfp_...")
-        netlify_site_id = st.text_input("Custom Netlify Site ID (Optional)", placeholder="Leave blank for new URL")
+    with st.expander("🌐 Own Domain & Built-In Server"):
+        custom_domain = st.text_input("Your Custom Domain / Tunnel URL", value="http://localhost:8505", placeholder="https://yourdomain.com")
+        if SERVER_OK:
+            st.success(f"🟢 Built-in Web Server Active (Port {SERVER_INFO})")
+        else:
+            st.warning(f"Server note: {SERVER_INFO}")
 
     st.markdown("### ⏱️ Focus Study Timer")
     tm = st.selectbox("Session Length", (25, 45, 60, 10), format_func=lambda m: f"{m} min {'Break ☕' if m==10 else 'Focus 📚'}")
@@ -132,24 +153,24 @@ with st.sidebar:
         st.markdown("### 💬 Study & Chat History")
         if st.button("➕ New Chat", type="primary", use_container_width=True):
             tid = str(uuid.uuid4())[:8]
-            st.session_state.memory["threads"][tid] = {"title": "New Bestie Chat ✨", "messages": []}
-            st.session_state.active_thread = tid; save_memory(st.session_state.memory); st.rerun()
-        for tid, tdata in reversed(list(st.session_state.memory["threads"].items())):
-            if st.button(f"{'💖 ' if tid == st.session_state.active_thread else '💭 '}{tdata.get('title', 'Chat')}", key=f"th_{tid}", use_container_width=True):
-                st.session_state.active_thread = tid; st.rerun()
-    elif "2." in nav:
-        st.markdown("### 🌐 Created Websites & Apps")
-        for idx in range(len(st.session_state.memory["sites"]) - 1, -1, -1):
-            s = st.session_state.memory["sites"][idx]
-            badge = "🌐" if s.get("live_url") else ("☕" if idx == st.session_state.active_site_idx else "📄")
-if st.button(f"{badge} {s['brand']} ({s['city']})", key=f"site_{idx}", use_container_width=True):
+
+st.session_state.memory["threads"][tid] = {"title": "New Bestie Chat ✨", "messages": []}
+st.session_state.active_thread = tid; save_memory(st.session_state.memory); st.rerun()
+for tid, tdata in reversed(list(st.session_state.memory["threads"].items())):
+if st.button(f"{'💖 ' if tid == st.session_state.active_thread else '💭 '}{tdata.get('title', 'Chat')}", key=f"th_{tid}", use_container_width=True):
+st.session_state.active_thread = tid; st.rerun()
+elif "2." in nav:
+st.markdown("### 🌐 Live Hosted Websites")
+for idx in range(len(st.session_state.memory["sites"]) - 1, -1, -1):
+s = st.session_state.memory["sites"][idx]
+if st.button(f"{'🌐 ' if idx == st.session_state.active_site_idx else '📄 '}{s['brand']} ({s['city']})", key=f"site_{idx}", use_container_width=True):
 st.session_state.active_site_idx = idx; st.rerun()
 elif "3." in nav:
 st.markdown("### 🎬 Created Videos & Reels")
 for v in reversed(st.session_state.memory["videos"]):
 st.caption(f"🎞️ {v['prompt'][:32]}...")
 elif "4." in nav:
-st.markdown("### ⚡ Saved Prompts & Code")
+st.markdown("### ⚡ Saved Roblox & Code")
 for pr in reversed(st.session_state.memory["prompts"][-6:]):
 st.caption(f"🔮 {pr['title'][:32]}...")
 elif "5." in nav:
@@ -174,9 +195,9 @@ else: st.session_state.memory["events"] = []
 save_memory(st.session_state.memory); st.rerun()
 tab_color = {
 "💗 1. Chat & Tutor": "#f8d7f0",
-"☕ 2. Web & App Publisher": "#e6d5c3",
-"🩶 3. Video & Reel Studio": "#d1d5db",
-"💜 4. Prompt & Code Lab": "#e9d5ff",
+"☕ 2. Own-Server Web & Apps": "#e6d5c3",
+"🩶 3. Free Video & Reel Studio": "#d1d5db",
+"💜 4. Roblox & Code Lab": "#e9d5ff",
 "🎨 5. Coloring Books & Novels": "#d1fae5",
 "📅 6. Business Calendar": "#fef3c7"
 }[nav]
@@ -184,8 +205,8 @@ prev_color = st.session_state.get("prev_color", tab_color); st.session_state["pr
 fade_id = st.session_state.get("fade_id", 0) + 1; st.session_state["fade_id"] = fade_id
 CLOUDS = "radial-gradient(circle at 12% 18%,rgba(255,255,255,0.92) 0 42px,transparent 44px),radial-gradient(circle at 16% 15%,rgba(255,255,255,0.92) 0 54px,transparent 56px),radial-gradient(circle at 21% 18%,rgba(255,255,255,0.92) 0 40px,transparent 42px),radial-gradient(circle at 72% 28%,rgba(255,255,255,0.88) 0 38px,transparent 40px),radial-gradient(circle at 76% 25%,rgba(255,255,255,0.88) 0 50px,transparent 52px),radial-gradient(circle at 81% 28%,rgba(255,255,255,0.88) 0 36px,transparent 38px),radial-gradient(circle at 38% 76%,rgba(255,255,255,0.88) 0 44px,transparent 46px),radial-gradient(circle at 43% 73%,rgba(255,255,255,0.88) 0 56px,transparent 58px),radial-gradient(circle at 48% 76%,rgba(255,255,255,0.88) 0 40px,transparent 42px)"
 anim = "none" if low_data else "cloudMove 18s ease-in-out infinite alternate"
-st.markdown(f"html,body,[class*='css'],.stApp,p,label,span,h1,h2,h3,div,input,textarea,button{{font-family:'Arial Rounded MT Bold','Comic Sans MS','Segoe UI',sans-serif!important;font-weight:800!important}}span[data-testid='stIconMaterial']{{font-family:'Material Symbols Rounded'!important;font-weight:400!important}}@keyframes bubblePop{{0%{{opacity:0;transform:scale(0.86) translateY(18px);border-radius:50%}}65%{{opacity:1;transform:scale(1.015) translateY(-3px);border-radius:28px}}100%{{opacity:1;transform:scale(1) translateY(0)}}}}@keyframes ringBurst{{0%{{box-shadow:0 0 0 0 rgba(244,114,182,0.75)}}100%{{box-shadow:0 0 0 28px rgba(244,114,182,0)}}}}@keyframes cloudMove{{0%{{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}}100%{{background-position:120px 30px,120px 30px,120px 30px,-100px 20px,-100px 20px,-100px 20px,90px -25px,90px -25px,90px -25px}}}}@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}@keyframes blink{{0%,92%,100%{{transform:scaleY(1)}}96%{{transform:scaleY(0.1)}}}}@keyframes colorFade_{fade_id}{{0%{{background-color:{prev_color}}}100%{{background-color:{tab_color}}}}}.block-container{{max-width:96%!important;padding:1rem 2rem 4rem 2rem!important}}header[data-testid='stHeader']{{background:transparent!important}}[data-testid='stAppViewContainer']{{background-color:{tab_color}!important;background-image:{CLOUDS}!important;animation:colorFade_{fade_id} 0.95s ease-in-out forwards,{anim}!important}}section[data-testid='stSidebar']{{background-image:{CLOUDS},linear-gradient(180deg,#e9d5ff 0%,#d8b4fe 100%)!important;border-right:2px solid #9333ea}}.stApp,.stApp p,.stApp label,.stApp span,.stApp h1,.stApp h2,.stApp h3,.stApp div{{color:#000!important}}input,textarea,div[data-baseweb='select']>div{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:14px!important}}button{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:99px!important;font-weight:800!important}}button[kind='primary']{{background:linear-gradient(90deg,{accent},#c084fc)!important;color:#000!important;border:none!important}}.hero-card{{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,0.94);padding:10px 22px;border-radius:32px;border:2px solid #f472b6;margin-bottom:12px}}.cookie-mascot{{animation:bob 2.8s ease-in-out infinite}}.cookie-eye{{animation:blink 4.2s infinite;transform-origin:center 66px}}div[role='radiogroup']{{background:#000!important;padding:8px 14px!important;border-radius:99px!important;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}}div[role='radiogroup'] label{{background:transparent!important;padding:6px 14px!important;border-radius:99px!important;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1)!important}}div[role='radiogroup'] label
-p{{color:#fff!important;font-weight:800!important;font-size:0.88rem!important}}div[role='radiogroup'] label:has(input:checked){{background:linear-gradient(90deg,{accent},#c084fc)!important;animation:ringBurst 0.55s ease-out!important;transform:scale(1.04)}}section.main .block-container>div>div>div:nth-child(n+4){{animation:bubblePop 0.5s cubic-bezier(0.34,1.56,0.64,1)!important}}.think{{display:inline-block;background:linear-gradient(90deg,{accent},#c084fc);color:#000!important;font-weight:900;padding:10px 22px;border-radius:99px;animation:bob 1s infinite}}div[data-testid='stChatMessage']{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important}}", unsafe_allow_html=True)
+st.markdown(f"html,body,[class*='css'],.stApp,p,label,span,h1,h2,h3,div,input,textarea,button{{font-family:'Arial Rounded MT Bold','Comic Sans MS','Segoe UI',sans-serif!important;font-weight:800!important}}span[data-testid='stIconMaterial']{{font-family:'Material Symbols Rounded'!important;font-weight:400!important}}@keyframes bubblePop{{0%{{opacity:0;transform:scale(0.86) translateY(18px);border-radius:50%}}65%{{opacity:1;transform:scale(1.015) translateY(-3px);border-radius:28px}}100%{{opacity:1;transform:scale(1) translateY(0)}}}}@keyframes ringBurst{{0%{{box-shadow:0 0 0 0 rgba(244,114,182,0.75)}}100%{{box-shadow:0 0 0 28px rgba(244,114,182,0)}}}}@keyframes cloudMove{{0%{{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}}100%{{background-position:120px 30px,120px 30px,120px 30px,-100px 20px,-100px 20px,-100px 20px,90px -25px,90px -25px,90px -25px}}}}@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}@keyframes blink{{0%,92%,100%{{transform:scaleY(1)}}96%{{transform:scaleY(0.1)}}}}@keyframes colorFade_{fade_id}{{0%{{background-color:{prev_color}}}100%{{background-color:{tab_color}}}}}.block-container{{max-width:96%!important;padding:1rem 2rem 4rem 2rem!important}}header[data-testid='stHeader']{{background:transparent!important}}[data-testid='stAppViewContainer']{{background-color:{tab_color}!important;background-image:{CLOUDS}!important;animation:colorFade_{fade_id} 0.95s ease-in-out forwards,{anim}!important}}section[data-testid='stSidebar']{{background-image:{CLOUDS},linear-gradient(180deg,#e9d5ff 0%,#d8b4fe 100%)!important;border-right:2px solid #9333ea}}.stApp,.stApp p,.stApp label,.stApp span,.stApp h1,.stApp h2,.stApp h3,.stApp div{{color:#000!important}}input,textarea,div[data-baseweb='select']>div{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:14px!important}}button{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:99px!important;font-weight:800!important}}button[kind='primary']{{background:linear-gradient(90deg,{accent},#c084fc)!important;color:#000!important;border:none!important}}.hero-card{{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,0.94);padding:10px 22px;border-radius:32px;border:2px solid #f472b6;margin-bottom:12px}}.cookie-mascot{{animation:bob 2.8s ease-in-out infinite}}.cookie-eye{{animation:blink 4.2s infinite;transform-origin:center 66px}}div[role='radiogroup']{{background:#000!important;padding:8px 14px!important;border-radius:99px!important;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}}div[role='radiogroup'] label{{background:transparent!important;padding:6px 14px!important;border-radius:99px!important;transition:all 0.35s cubic-
+bezier(0.34,1.56,0.64,1)!important}}div[role='radiogroup'] label p{{color:#fff!important;font-weight:800!important;font-size:0.88rem!important}}div[role='radiogroup'] label:has(input:checked){{background:linear-gradient(90deg,{accent},#c084fc)!important;animation:ringBurst 0.55s ease-out!important;transform:scale(1.04)}}section.main .block-container>div>div>div:nth-child(n+4){{animation:bubblePop 0.5s cubic-bezier(0.34,1.56,0.64,1)!important}}.think{{display:inline-block;background:linear-gradient(90deg,{accent},#c084fc);color:#000!important;font-weight:900;padding:10px 22px;border-radius:99px;animation:bob 1s infinite}}div[data-testid='stChatMessage']{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important}}", unsafe_allow_html=True)
 
 ---------------------------------------------------------
 
@@ -218,7 +239,8 @@ if up1:
 preview_uploaded_media(up1, "🖼️ Live Attachment Popup")
 if sent and prompt.strip():
 if not api_key:
-chat_box.error("Paste your API key in the lavender sidebar first, bestie!")else:
+chat_box.error("Paste your API key in the lavender sidebar first, bestie!")
+else:
 if not curr_thread["messages"]:
 curr_thread["title"] = prompt.strip()[:26] + ("..." if len(prompt.strip()) > 26 else "")
 msg_obj = {"role": "user", "content": prompt.strip()}
@@ -252,36 +274,32 @@ st.error(f"Error: {e}")
 ---------------------------------------------------------
 
 
-TAB 2: GSAP LUXURY WEBSITES, APPS & LIVE PUBLISHER
+TAB 2: OWN-SERVER GSAP WEBSITES & APPS (NO NETLIFY NEEDED)
 
 
 ---------------------------------------------------------
 
-elif nav == "☕ 2. Web & App Publisher":
-st.subheader("☕ Mocha & Latte Studio — GSAP Websites, Apps & Live Server Publisher")
-m1, m2, m3 = st.columns(3)
+elif nav == "☕ 2. Own-Server Web & Apps":
+st.subheader("☕ Mocha & Latte Studio — Self-Hosted GSAP Websites & VIP Apps")
+m1, m2 = st.columns(2)
 with m1:
 b_name = st.text_input("Brand / App Name", value="AURA Medical Spa")
 b_city = st.text_input("Target Market / City", value="Beverly Hills • London • Dubai")
 with m2:
 b_type = st.selectbox("Build Type", ("Luxury Kinetic Website + 24/7 AI", "Installable VIP Patient PWA App", "Interactive SaaS / Agency Flagship"))
 b_theme = st.selectbox("Animation & Color Theme", ("Warm Mocha, Latte & Gold (GSAP 3D Scroll & Swipe)", "Editorial Dark Luxury + 3D Scroll", "Lilac Pink Clouds", "Clean Medical White"))
-with m3:
-auto_deploy = st.checkbox("🚀 Auto-Publish Live to Netlify Server", value=bool(netlify_token))
-st.caption("Add your Netlify Token in the sidebar for instant live HTTPS URLs!")
 p1, p2, p3 = st.columns([0.08, 0.72, 0.20])
 with p1:
 with st.popover("📷+"):
 up2 = st.file_uploader("Add brand logo, PDF menu, or video", type=["png", "jpg", "jpeg", "pdf", "txt", "mp4"], key="u2")
 b_info = p2.text_input("Services, Pricing Tiers & Contact Details", value="Botox, Emface ($150 consult), Glass-Skin Facial ($295), VIP Membership ($499/mo), 48H Delivery", label_visibility="collapsed")
 if up2:
-preview_uploaded_media(up2, "🖼️ Brand Reference Popup")
-if p3.button("Build & Publish ✨", type="primary", use_container_width=True):
+    preview_uploaded_media(up2, "🖼️ Brand Reference Popup")
+if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
 if not api_key:
 st.error("Paste your API key in the sidebar first!")
 else:
-st.info("☁️🍪 Cookie is building your GSAP 3D animated website/app + 24/7 AI
-        Concierge...")
+st.info("☁️🍪 Cookie is building and hosting your GSAP 3D flagship on its own server...")
 try:
 client = genai.Client(api_key=api_key.strip())
 slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
@@ -295,19 +313,15 @@ f"Use rich CSS mesh gradients and custom inline SVGs so zero images ever break. 
 )
 contents = [p]
 if up2:
-contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
+    contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
 html = re.sub(r"^html\s*|\s*$", "", client.models.generate_content(model=model_choice, contents=contents).text.strip(), flags=re.MULTILINE)
-folder = os.path.join(os.getcwd(), "cookie_sites", slug)
+folder = os.path.join(SITES_DIR, slug)
 os.makedirs(folder, exist_ok=True)
 with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
 f.write(html)
-live_url = ""
-if auto_deploy and netlify_token:
-try:
-live_url, _ = publish_to_netlify(html, netlify_token, netlify_site_id)
-except Exception as de:
-st.warning(f"Saved locally, Netlify deploy note: {de}")
-st.session_state.memory["sites"].append({"brand": b_name, "city": b_city, "slug": slug, "html": html, "live_url": live_url})
+base_url = custom_domain.rstrip("/")
+own_url = f"{base_url}/{slug}/index.html"
+st.session_state.memory["sites"].append({"brand": b_name, "city": b_city, "slug": slug, "html": html, "live_url": own_url})
 st.session_state.active_site_idx = len(st.session_state.memory["sites"]) - 1
 save_memory(st.session_state.memory)
 st.rerun()
@@ -316,27 +330,19 @@ st.error(f"Build error: {e}")
 saved_sites = st.session_state.memory["sites"]
 if saved_sites:
 active_site = saved_sites[min(st.session_state.active_site_idx, len(saved_sites) - 1)]
-st.markdown(f"✨ Active Build: {active_site['brand']} ({active_site['city']})")
-if active_site.get("live_url"):
-st.success(f"🌐 LIVE ON SERVER: {active_site['live_url']}")
-d1, d2, d3 = st.columns(3)
-d1.download_button("⬇️ Download index.html", data=active_site["html"], file_name=f"{active_site['slug']}.html", mime="text/html", use_container_width=True)
-if d2.button("🚀 Publish / Push Live Now", use_container_width=True):
-if not netlify_token:
-st.error("Paste your Netlify Token in the sidebar under 'Live Server / Domain Keys' first!")
-else:
-try:
-live_url, _ = publish_to_netlify(active_site["html"], netlify_token, netlify_site_id)
-active_site["live_url"] = live_url
-save_memory(st.session_state.memory)
-st.rerun()
-except Exception as de:
-st.error(f"Deploy failed: {de}")
-if d3.button("📱 Record 9:16 Reel Walkthrough", use_container_width=True):
-os.makedirs("cookie_videos", exist_ok=True)
-out_mp4 = os.path.join("cookie_videos", f"{active_site['slug']}reel{int(time.time())}.mp4")
+folder = os.path.join(SITES_DIR, active_site["slug"])
+if not os.path.exists(os.path.join(folder, "index.html")):
+os.makedirs(folder, exist_ok=True)
+with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+f.write(active_site["html"])
+own_live = f"{custom_domain.rstrip('/')}/{active_site['slug']}/index.html"
+st.success(f"🌐 HOSTED ON COOKIE'S OWN SERVER: {own_live}")
+d1, d2 = st.columns(2)
+d1.download_button("⬇️ Download Standalone index.html", data=active_site["html"], file_name=f"{active_site['slug']}.html", mime="text/html", use_container_width=True)
+if d2.button("📱 Record Free 9:16 Reel Walkthrough", use_container_width=True):
+out_mp4 = os.path.join(VIDEOS_DIR, f"{active_site['slug']}reel{int(time.time())}.mp4")
 with st.spinner("🎬 Recording 9:16 mobile showcase Reel..."):
-ok, msg = record_site_reel(active_site["html"], out_mp4)
+ok, msg = record_site_reel(active_site["html"], out_mp4, width=430, height=932, scroll_mode=True)
 if ok:
 st.session_state.memory["videos"].append({"prompt": f"9:16 Reel: {active_site['brand']}", "path": out_mp4})
 save_memory(st.session_state.memory)
@@ -349,26 +355,66 @@ components.html(active_site["html"], height=660, scrolling=True)
 ---------------------------------------------------------
 
 
-TAB 3: BATCH AI VIDEO & 9:16 WEBSITE REEL STUDIO
+TAB 3: FREE MOTION-GRAPHICS VIDEO & REEL STUDIO (NO API NEEDED)
 
 
 ---------------------------------------------------------
 
-elif nav == "🩶 3. Video & Reel Studio":
-st.subheader("🩶 Cloud Grey Studio — Batch AI Video & 9:16 Website Reel Maker")
-v_mode = st.radio("Studio Mode", ("🎬 Batch AI Video Generator (Veo 2)", "📱 9:16 Website Scroll Reel (Free)"), horizontal=True)
-if "Website Scroll Reel" in v_mode:
+elif nav == "🩶 3. Free Video & Reel Studio":
+st.subheader("🩶 Cloud Grey Studio — Built-In Motion-Graphics Video & Reel Studio (Zero Video API Needed)")
+v_mode = st.radio(
+"Video Engine",
+("✨ Free Kinetic Motion-Graphics Video (Built-In — No Video API)", "📱 Free 9:16 Website Scroll Reel", "🎬 Veo 2 External API (Optional)"),
+horizontal=True
+)
+if "Kinetic Motion-Graphics" in v_mode:
+vc1, vc2, vc3 = st.columns([0.5, 0.25, 0.25])
+mg_prompt = vc1.text_input("Describe Your Video Scene / Ad", value="Luxury MedSpa 48-Hour Digital Suite Reveal — Floating 3D Gold Cards, Glowing Rose Particles & Bold Kinetic Typography")
+mg_ratio = vc2.selectbox("Aspect Ratio", ("9:16 (Reels / TikTok)", "16:9 (YouTube / Web)"))
+mg_secs = vc3.slider("Duration (Seconds)", 4, 12, 7)
+up_mg = st.file_uploader("Upload Logo / Reference Image (Optional)", type=["png", "jpg", "jpeg", "webp"], key="umg")
+if up_mg:
+preview_uploaded_media(up_mg, "🖼️ Motion Graphic Reference")
+if st.button("Render Free Motion-Graphics MP4 🎬✨", type="primary", use_container_width=True):
+if not api_key:
+st.error("Paste your Gemini API key in the sidebar first!")
+else:
+with st.spinner("🎬 Cookie is choreographing GSAP motion graphics and rendering your
+MP4 video..."):
+try:
+client = genai.Client(api_key=api_key.strip())
+w, h = (720, 1280) if "9:16" in mg_ratio else (1280, 720)
+anim_p = (
+f"Create a self-contained, full-screen ({w}x{h}px, overflow:hidden) HTML5 + CSS3 + GSAP 3.12.5 motion-graphics commercial video animation for: '{mg_prompt}'. "
+f"Include GSAP CDN (cloudflare.com). "
+f"Auto-play a {mg_secs}-second multi-scene timeline (gsap.timeline()) with animated glowing mesh gradients, floating 3D glassmorphic cards, particle sparkles, "
+f"kinetic split-text headlines, and smooth camera zoom/pan transitions. Zero scrollbars, zero buttons. Return ONLY raw HTML starting with ."
+)
+contents = [anim_p]
+if up_mg:
+contents.append(types.Part.from_bytes(data=up_mg.getvalue(), mime_type=up_mg.type or "image/png"))
+scene_html = re.sub(r"^html\s*|\s*$", "", client.models.generate_content(model=model_choice, contents=contents).text.strip(), flags=re.MULTILINE)
+out_mp4 = os.path.join(VIDEOS_DIR, f"cookie_motion_{int(time.time())}.mp4")
+ok, msg = render_html_to_mp4(scene_html, out_mp4, width=w, height=h, scroll_mode=False, duration_ms=mg_secs * 1000)
+if ok:
+st.session_state.memory["videos"].append({"prompt": f"[Motion MP4] {mg_prompt}", "path": out_mp4})
+save_memory(st.session_state.memory)
+st.rerun()
+else:
+st.error(msg)
+except Exception as e:
+st.error(f"Motion studio note: {e}")
+elif "Website Scroll Reel" in v_mode:
 saved_sites = st.session_state.memory["sites"]
 if not saved_sites:
 st.info("Create a website in Tab 2 first, then record a 9:16 Reel here!")
 else:
 names = [f"{i+1}. {s['brand']} ({s['city']})" for i, s in enumerate(saved_sites)]
 chosen = saved_sites[names.index(st.selectbox("Choose Website", names, index=len(names) - 1))]
-if st.button("Record 9:16 Reel 🎬✨", type="primary", use_container_width=True):
-os.makedirs("cookie_videos", exist_ok=True)
-out_mp4 = os.path.join("cookie_videos", f"{chosen['slug']}reel{int(time.time())}.mp4")
+if st.button("Record Free 9:16 Reel 🎬✨", type="primary", use_container_width=True):
+out_mp4 = os.path.join(VIDEOS_DIR, f"{chosen['slug']}reel{int(time.time())}.mp4")
 with st.spinner("🎬 Recording vertical Reel walkthrough..."):
-ok, msg = record_site_reel(chosen["html"], out_mp4)
+ok, msg = render_html_to_mp4(chosen["html"], out_mp4, width=430, height=932, scroll_mode=True)
 if ok:
 st.session_state.memory["videos"].append({"prompt": f"9:16 Reel: {chosen['brand']}", "path": out_mp4})
 save_memory(st.session_state.memory)
@@ -376,58 +422,37 @@ st.rerun()
 else:
 st.error(msg)
 else:
-vc1, vc2 = st.columns(2)
-v_ratio = vc1.selectbox("Video Aspect Ratio", ("9:16", "16:9"))
-batch_count = vc2.slider("Number of Videos to Generate in Batch", 1, 4, 1)
+v_ratio = st.selectbox("Video Aspect Ratio", ("9:16", "16:9"))
 v1, v2, v3 = st.columns([0.08, 0.72, 0.20])
 with v1:
 with st.popover("📷+"):
-up3 = st.file_uploader("Add reference image or video", type=["png", "jpg", "jpeg", "mp4", "txt"], key="u3")
+up3 = st.file_uploader("Add reference image", type=["png", "jpg", "jpeg", "mp4", "txt"], key="u3")
 v_prompt = v2.text_input("Video Prompt", value="Luxury aesthetic medspa interior in warm mocha, rose-gold light, floating silk ribbons and soft sparkles, cinematic 4k", label_visibility="collapsed")
 if up3:
 preview_uploaded_media(up3, "🖼️ Video Reference Popup")
-if v3.button(f"Generate {batch_count} Video(s) 🎬✨", type="primary", use_container_width=True):
+if v3.button("Generate Veo Video 🎬✨", type="primary", use_container_width=True):
 if not api_key:
 st.error("Paste your API key in the sidebar first!")
 else:
-st.info(f"☁️🍪 Cookie is generating {batch_count} AI video(s)...")
-try:
-else:
-vc1, vc2 = st.columns(2)
-v_ratio = vc1.selectbox("Video Aspect Ratio", ("9:16", "16:9"))
-batch_count = vc2.slider("Number of Videos to Generate in Batch", 1, 4, 1)
-v1, v2, v3 = st.columns([0.08, 0.72, 0.20])
-with v1:
-with st.popover("📷+"):
-up3 = st.file_uploader("Add reference image or video", type=["png", "jpg", "jpeg", "mp4", "txt"], key="u3")
-v_prompt = v2.text_input("Video Prompt", value="Luxury aesthetic medspa interior in warm mocha, rose-gold light, floating silk ribbons and soft sparkles, cinematic 4k", label_visibility="collapsed")
-if up3:
-preview_uploaded_media(up3, "🖼️ Video Reference Popup")
-if v3.button(f"Generate {batch_count} Video(s) 🎬✨", type="primary", use_container_width=True):
-if not api_key:
-st.error("Paste your API key in the sidebar first!")
-else:
-st.info(f"☁️🍪 Cookie is generating {batch_count} AI video(s)...")
+st.info("☁️🍪 Cookie is generating your Veo 2 AI video...")
 try:
 client = genai.Client(api_key=api_key.strip())
-os.makedirs("cookie_videos", exist_ok=True)
-for b_idx in range(batch_count):
 op = client.models.generate_videos(model="veo-2.0-generate-001", prompt=v_prompt.strip(), config=types.GenerateVideosConfig(aspect_ratio=v_ratio))
 while not op.done:
 time.sleep(5)
 op = client.operations.get(op)
 if op.response and op.response.generated_videos:
 vid = op.response.generated_videos[0]
-path = os.path.join("cookie_videos", f"cookie_{int(time.time())}_{b_idx+1}.mp4")
+path = os.path.join(VIDEOS_DIR, f"cookie_veo_{int(time.time())}.mp4")
 client.files.download(file=vid.video)
 vid.video.save(path)
-st.session_state.memory["videos"].append({"prompt": f"[{b_idx+1}/{batch_count}] {v_prompt.strip()}", "path": path})
+st.session_state.memory["videos"].append({"prompt": v_prompt.strip(), "path": path})
 save_memory(st.session_state.memory)
 st.rerun()
 except Exception as e:
-st.error(f"Video note: {e}")
+st.error(f"Veo API note (use Free Kinetic Motion-Graphics mode above for $0 videos): {e}")
 for v in reversed(st.session_state.memory["videos"]):
-st.markdown(f"🎬 Prompt: {v['prompt']}")
+st.markdown(f"🎬 {v['prompt']}")
 if os.path.exists(v["path"]):
 st.video(v["path"])
 with open(v["path"], "rb") as vf:
@@ -436,37 +461,59 @@ st.download_button("⬇️ Download MP4", data=vf.read(), file_name=os.path.base
 ---------------------------------------------------------
 
 
-TAB 4: MASTER PROMPT MAKER & FULL-STACK CODE ARCHITECT
+TAB 4: ROBLOX LUAU STUDIO, PROMPT MAKER & CODE LAB
 
 
 ---------------------------------------------------------
 
-elif nav == "💜 4. Prompt & Code Lab":
-st.subheader("💜 Royal Lavender Lab — Master Prompt Maker & Full-Stack Code Generator")
-lab_mode = st.radio("Lab Mode", ("🔮 Master AI Prompt Engineer", "💻 Full-Stack App & Code Maker"), horizontal=True)
-lc1, lc2 = st.columns([0.75, 0.25])
+elif nav == "💜 4. Roblox & Code Lab":
+st.subheader("💜 Royal Lavender Lab — Roblox Luau Studio, Prompt Maker & Software Generator")
+lc1, lc2 = st.columns([0.72, 0.28])
 with lc1:
-lab_goal = st.text_area("Describe what you want to build or prompt:", height=110, placeholder="e.g., Build a complete Python Streamlit CRM for my sales closers with commission tracking, OR write a master GSAP website prompt...")
+lab_goal = st.text_area(
+"Describe the Roblox game system, software, or master prompt you want:",
+height=115,
+placeholder="e.g., Roblox Dino Hatch & Egg Spawner system with ServerScriptService DataStore + StarterGui hatching animation, OR a Python desktop app..."
+)
 with lc2:
-code_lang = st.selectbox("Target Output", ("Master Prompt (Copy-Paste)", "Python / Streamlit App", "HTML5 + GSAP + Tailwind", "React / Next.js Component", "JavaScript / Automation Script"))
-up4 = st.file_uploader("Reference File (Optional)", type=["py", "js", "html", "txt", "png", "pdf"], key="u4")
+code_lang = st.selectbox(
+"Target Output Engine",
+(
+"🎮 Roblox Luau Game Script (Server + Client)",
+"🔮 Master AI Prompt (Copy-Paste)",
+"🐍 Python / Streamlit Software",
+"🌐 HTML5 + GSAP + Tailwind",
+"⚛️ React / Next.js Component"
+)
+)
+up4 = st.file_uploader("Upload Existing Script / Error Log (Optional)", type=["lua", "luau", "py", "js", "html", "txt", "png", "pdf"], key="u4")
 if up4:
-preview_uploaded_media(up4, "📎 Lab Reference Popup")
-if st.button("Generate Master Output ⚡✨", type="primary", use_container_width=True):
+preview_uploaded_media(up4, "📎 Script / Reference Popup")
+if st.button("Generate Bug-Free Code / Prompt ⚡✨", type="primary", use_container_width=True):
 if not api_key or not lab_goal.strip():
 st.error("Paste your API key in the sidebar and describe your goal!")
 else:
-with st.spinner("🔮 Cookie is architecting your master prompt / code..."):
+with st.spinner("🎮🔮 Cookie is engineering your production-ready code..."):
 try:
 client = genai.Client(api_key=api_key.strip())
+if "Roblox Luau" in code_lang:
 sys_inst = (
-f"You are an elite Principal AI Engineer & Prompt Architect. Target format: {code_lang}. "
-f"Produce production-ready, zero-placeholder, copy-pasteable output with complete logic, error handling, and styling. "
+"You are a Senior Roblox Studio Luau Engineer. Build complete, bug-free, production-ready Roblox Studio scripts. "
+"MANDATORY RULES:\n"
+"1. Clearly separate every script by its exact Roblox Studio location (ServerScriptService, ReplicatedStorage/RemoteEvents, StarterPlayer/StarterPlayerScripts, or StarterGui) with step-by-step Explorer setup instructions.\n"
+"2. Use modern Luau best practices: task.wait(), task.spawn(), :WaitForChild() with timeouts, pcall() around all DataStoreService calls, and strict server-side validation for RemoteEvents so exploiters cannot abuse currency/spawns.\n"
+"3. Zero placeholders or -- TODO comments—write 100% runnable code.\n"
+f"Game / System Request: {lab_goal.strip()}"
+)
+else:
+sys_inst = (
+f"You are an elite Principal Software Architect & Prompt Engineer. Target format: {code_lang}. "
+f"Produce complete, zero-placeholder, copy-pasteable output with full logic, error handling, and clean structure. "
 f"User goal: {lab_goal.strip()}"
 )
 contents = [sys_inst]
 if up4:
-contents.append(types.Part.from_bytes(data=up4.getvalue(), mime_type=up4.type  or "text/plain"))
+contents.append(types.Part.from_bytes(data=up4.getvalue(), mime_type=up4.type or "text/plain"))
 out_txt = client.models.generate_content(model=model_choice, contents=contents).text.strip()
 st.session_state.memory["prompts"].append({"title": lab_goal.strip()[:36], "type": code_lang, "output": out_txt})
 save_memory(st.session_state.memory)
@@ -475,8 +522,11 @@ except Exception as e:
 st.error(f"Lab error: {e}")
 for idx, item in enumerate(reversed(st.session_state.memory["prompts"])):
 with st.expander(f"⚡ {item['type']} — {item['title']}", expanded=(idx == 0)):
+if "Roblox Luau" in item["type"]:
+st.markdown(item["output"])
+else:
 st.code(item["output"])
-ext = "py" if "Python" in item["type"] else ("html" if "HTML" in item["type"] else "txt")
+ext = "lua" if "Roblox" in item["type"] else ("py" if "Python" in item["type"] else ("html" if "HTML" in item["type"] else "txt"))
 st.download_button(f"⬇️ Download .{ext}", data=item["output"], file_name=f"cookie_build_{idx}.{ext}", key=f"pr_dl_{idx}")
 
 ---------------------------------------------------------
@@ -507,7 +557,8 @@ f"Each page must be a clean white A4 printable container (page-break-after: alwa
 f"crisp black-and-white line-art SVG illustration (stroke='#000', fill='none' or '#fff', stroke-width='2.5') designed specifically for coloring. "
 f"Include a '🖨️ Print / Save as PDF' button at the top. Return ONLY raw HTML starting with ."
 )
-book_out = re.sub(r"^html\s*|\s*$", "", client.models.generate_content(model=model_choice, contents=bp).text.strip(), flags=re.MULTILINE)
+book_out = re.sub(r"^html\s*|\s*$", "",
+client.models.generate_content(model=model_choice, contents=bp).text.strip(), flags=re.MULTILINE)
 st.session_state.memory["books"].append({"title": f"Coloring Book: {book_topic}", "kind": "coloring", "content": book_out})
 else:
 np = (
@@ -561,8 +612,7 @@ st.session_state.memory["events"].append({
 "status": ev_status,
 "notes": ev_notes.strip()
 })
-save_memory(st.session_state.memory)
-st.rerun()
+rerun()
 with cal_c2:
 ym1, ym2 = st.columns(2)
 sel_year = ym1.number_input("Year", min_value=2024, max_value=2030, value=today.year)
@@ -601,4 +651,3 @@ if ec2.button("🗑️", key=f"del_ev{e['id']}"):
 st.session_state.memory["events"] = [x for x in st.session_state.memory["events"] if x["id"] != e["id"]]
 save_memory(st.session_state.memory)
 st.rerun()
-
