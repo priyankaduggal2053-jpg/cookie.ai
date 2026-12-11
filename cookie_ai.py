@@ -328,14 +328,14 @@ elif nav == "☕ 2. Own-Server Web & Apps":
             try:
                 client = genai.Client(api_key=api_key.strip())
                 slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
-                p = ()
+                p = (
                     f"Create a complete, award-winning single-file HTML5+CSS3+JS {b_type} for {b_name} ({b_city}). "
                     f"Details & Pricing: {b_info}. Theme: {b_theme}. "
                     f"MANDATORY: Include GSAP 3.12.5 + ScrollTrigger CDNs (https://cloudflare.com and ScrollTrigger.min.js), "
                     f"an interactive full-viewport hero showcase with swipe/arrow controls + bottom switcher dock, oversized kinetic typography, 3D floating tilt cards, "
                     f"scroll-triggered section reveals, glassmorphic pricing cards, comparison table, and a working floating 24/7 AI Concierge chat widget in the bottom-right corner. "
                     f"Use real, high-resolution photorealistic imagery (from https://unsplash.com) and smooth HTML5 <video> / 3D Ken Burns parallax layers so every scene looks like an authentic 4K commercial production. Return ONLY raw HTML starting with <!DOCTYPE html>."
-
+                )
                 contents = [p]
                 if up2:
                     contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
