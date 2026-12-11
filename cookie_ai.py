@@ -626,7 +626,7 @@ elif nav == "📅 6. Business Calendar":
 
         cal_matrix = calendar.monthcalendar(int(sel_year), int(sel_month))
         days_hdr = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-             grid_html = "<table style='width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:2px solid #9d174d;'><tr>"
+        grid_html = "<table style='width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:2px solid #9d174d;'><tr>"
      for dh in days_hdr:
          grid_html += f"<th style='padding:8px;background:#9d174d;color:#fff;border:1px solid #831843;'>{dh}</th>"
      grid_html += "</tr>"
