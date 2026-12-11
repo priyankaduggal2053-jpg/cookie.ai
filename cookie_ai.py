@@ -328,7 +328,7 @@ elif nav == "☕ 2. Own-Server Web & Apps":
             try:
                 client = genai.Client(api_key=api_key.strip())
                 slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
-                p = (
+                p = ()
                     f"Create a complete, award-winning single-file HTML5+CSS3+JS {b_type} for {b_name} ({b_city}). "
                     f"Details & Pricing: {b_info}. Theme: {b_theme}. "
                     f"MANDATORY: Include GSAP 3.12.5 + ScrollTrigger CDNs (https://cloudflare.com and ScrollTrigger.min.js), "
