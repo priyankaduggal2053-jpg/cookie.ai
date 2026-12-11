@@ -136,7 +136,8 @@ nav = st.radio("Workspace", TABS, horizontal=True, label_visibility="collapsed")
 with st.sidebar:
     st.markdown("## ☁️🍪 Cookie Cloud")
     api_key = st.text_input("Google AI Studio API Key", type="password", placeholder="Paste your Gemini API key...")
-    model_choice = st.selectbox("Speed Model", ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-pro"), index=0)
+    model_choice = st.selectbox("Speed Model", ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"), index=0)
+
     with st.expander("🌐 Own Domain & Built-In Server"):
         custom_domain = st.text_input("Your Custom Domain / Tunnel URL", value="http://localhost:8505", placeholder="https://yourdomain.com")
         if SERVER_OK:
