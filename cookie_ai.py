@@ -210,7 +210,7 @@ tab_color = {
     "🩶 3. Free Video & Reel Studio": "#d1d5db",
     "💜 4. Roblox & Code Lab": "#e9d5ff",
     "🎨 5. Coloring Books & Novels": "#d1fae5",
-    "📅 6. Business Calendar": "#fef3c7"
+   "📅 6. Business Calendar": "#fbcfe8"
 }[nav]
 prev_color = st.session_state.get("prev_color", tab_color)
 st.session_state["prev_color"] = tab_color
@@ -626,23 +626,24 @@ elif nav == "📅 6. Business Calendar":
 
         cal_matrix = calendar.monthcalendar(int(sel_year), int(sel_month))
         days_hdr = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        grid_html = "<table style='width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:2px solid #92400e;'><tr>"
-        for dh in days_hdr:
-            grid_html += f"<th style='padding:8px;background:#f59e0b;color:#000;border:1px solid #d97706;'>{dh}</th>"
-        grid_html += "</tr>"
-        for week in cal_matrix:
-            grid_html += "<tr>"
-            for day in week:
-                if day == 0:
-                    grid_html += "<td style='padding:10px;background:#fef3c7;border:1px solid #fcd34d;height:62px;'></td>"
-                else:
-                    d_str = f"{month_prefix}-{day:02d}"
-                    day_items = [e for e in month_evs if e.get("date") == d_str]
-                    bg = "#fde68a" if day_items else "#fff"
-                    badge = f"<div style='font-size:0.72rem;background:#92400e;color:#fff;border-radius:8px;padding:2px 5px;margin-top:3px;'>{len(day_items)} deal(s)</div>" if day_items else ""
-                    grid_html += f"<td style='padding:6px;background:{bg};border:1px solid #fcd34d;vertical-align:top;height:62px;width:14.2%;'><div>{day}</div>{badge}</td>"
-            grid_html += "</tr>"
-        grid_html += "</table>"
+             grid_html = "<table style='width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:2px solid #9d174d;'><tr>"
+     for dh in days_hdr:
+         grid_html += f"<th style='padding:8px;background:#9d174d;color:#fff;border:1px solid #831843;'>{dh}</th>"
+     grid_html += "</tr>"
+     for week in cal_matrix:
+         grid_html += "<tr>"
+         for day in week:
+             if day == 0:
+                 grid_html += "<td style='padding:10px;background:#fdf2f8;border:1px solid #f9a8d4;height:62px;'></td>"
+             else:
+                 d_str = f"{month_prefix}-{day:02d}"
+                 day_items = [e for e in month_evs if e.get("date") == d_str]
+                 bg = "#fbcfe8" if day_items else "#fff"
+                 badge = f"<div style='font-size:0.72rem;background:#be185d;color:#fff;border-radius:8px;padding:2px 5px;margin-top:3px;'>{len(day_items)} deal(s)</div>" if day_items else ""
+                 grid_html += f"<td style='padding:6px;background:{bg};border:1px solid #f9a8d4;vertical-align:top;height:62px;width:14.2%;'><div>{day}</div>{badge}</td>"
+         grid_html += "</tr>"
+     grid_html += "</table>"
+
         st.markdown(grid_html, unsafe_allow_html=True)
 
         st.markdown(f"### 📋 Scheduled Records ({calendar.month_name[int(sel_month)]} {sel_year})")
