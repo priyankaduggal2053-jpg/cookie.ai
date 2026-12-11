@@ -623,8 +623,8 @@ elif nav == "📅 6. Business Calendar":
         evs = st.session_state.memory["events"]
         month_prefix = f"{int(sel_year):04d}-{int(sel_month):02d}"
         month_evs = [e for e in evs if e.get("date", "").startswith(month_prefix)]
-
-               days_hdr = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        cal_matrix = calendar.monthcalendar(int(sel_year), int(sel_month))
+        days_hdr = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         grid_html = "<table style='width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:2px solid #9d174d;'><tr>"
         for dh in days_hdr:
             grid_html += f"<th style='padding:8px;background:#9d174d;color:#fff;border:1px solid #831843;'>{dh}</th>"
