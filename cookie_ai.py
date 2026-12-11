@@ -105,9 +105,12 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
     finally:
         if os.path.exists(html_path):
             os.remove(html_path)
-            if "memory" not in st.session_state:
-                st.session_state.memory = load_memory()
+            if "memory" not in st.session_state or not isinstance(st.session_state.memory, dict):
+    st.session_state.memory = load_memory()
+for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", [])):
+    st.session_state.memory.setdefault(k, v)
 if "active_thread" not in st.session_state or st.session_state.active_thread not in st.session_state.memory["threads"]:
+
     if st.session_state.memory["threads"]:
         st.session_state.active_thread = list(st.session_state.memory["threads"].keys())[-1]
     else:
