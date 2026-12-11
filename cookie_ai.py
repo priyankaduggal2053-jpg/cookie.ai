@@ -334,8 +334,8 @@ elif nav == "☕ 2. Own-Server Web & Apps":
                     f"MANDATORY: Include GSAP 3.12.5 + ScrollTrigger CDNs (https://cloudflare.com and ScrollTrigger.min.js), "
                     f"an interactive full-viewport hero showcase with swipe/arrow controls + bottom switcher dock, oversized kinetic typography, 3D floating tilt cards, "
                     f"scroll-triggered section reveals, glassmorphic pricing cards, comparison table, and a working floating 24/7 AI Concierge chat widget in the bottom-right corner. "
-                    f"Use rich CSS mesh gradients and custom inline SVGs so zero images ever break. Return ONLY raw HTML starting with <!DOCTYPE html>."
-                )
+                    f"Use real, high-resolution photorealistic imagery (from https://unsplash.com) and smooth HTML5 <video> / 3D Ken Burns parallax layers so every scene looks like an authentic 4K commercial production. Return ONLY raw HTML starting with <!DOCTYPE html>."
+
                 contents = [p]
                 if up2:
                     contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
