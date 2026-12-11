@@ -12,9 +12,6 @@ VIDEOS_DIR = os.path.join(os.getcwd(), "cookie_videos")
 os.makedirs(SITES_DIR, exist_ok=True)
 os.makedirs(VIDEOS_DIR, exist_ok=True)
 
-# ---------------------------------------------------------
-# BUILT-IN SELF-HOSTED WEB SERVER (OWN DOMAIN / SERVER)
-# ---------------------------------------------------------
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
@@ -153,18 +150,22 @@ with st.sidebar:
         st.markdown("### 💬 Study & Chat History")
         if st.button("➕ New Chat", type="primary", use_container_width=True):
             tid = str(uuid.uuid4())[:8]
+            st.session_state.memory["threads"][tid] = {"title": "New Bestie Chat ✨", "messages": []}
+            st.session_state.active_thread = tid
+            save_memory(st.session_state.memory)
 
-st.session_state.memory["threads"][tid] = {"title": "New Bestie Chat ✨", "messages": []}
-st.session_state.active_thread = tid; save_memory(st.session_state.memory); st.rerun()
+st.rerun()
 for tid, tdata in reversed(list(st.session_state.memory["threads"].items())):
 if st.button(f"{'💖 ' if tid == st.session_state.active_thread else '💭 '}{tdata.get('title', 'Chat')}", key=f"th_{tid}", use_container_width=True):
-st.session_state.active_thread = tid; st.rerun()
+st.session_state.active_thread = tid
+st.rerun()
 elif "2." in nav:
 st.markdown("### 🌐 Live Hosted Websites")
 for idx in range(len(st.session_state.memory["sites"]) - 1, -1, -1):
 s = st.session_state.memory["sites"][idx]
 if st.button(f"{'🌐 ' if idx == st.session_state.active_site_idx else '📄 '}{s['brand']} ({s['city']})", key=f"site_{idx}", use_container_width=True):
-st.session_state.active_site_idx = idx; st.rerun()
+st.session_state.active_site_idx = idx
+st.rerun()
 elif "3." in nav:
 st.markdown("### 🎬 Created Videos & Reels")
 for v in reversed(st.session_state.memory["videos"]):
@@ -186,13 +187,21 @@ st.caption(f"📅 {len(evs)} scheduled deliverables & events")
 accent = st.color_picker("Custom Accent Glow", "#ec4899")
 low_data = st.toggle("📶 Low-Data Mode", value=False)
 if st.button("🧹 Clear Current Tab History", use_container_width=True):
-if "1." in nav: st.session_state.memory["threads"][st.session_state.active_thread]["messages"] = []
-elif "2." in nav: st.session_state.memory["sites"] = []; st.session_state.active_site_idx = 0
-elif "3." in nav: st.session_state.memory["videos"] = []
-elif "4." in nav: st.session_state.memory["prompts"] = []
-elif "5." in nav: st.session_state.memory["books"] = []
-else: st.session_state.memory["events"] = []
-save_memory(st.session_state.memory); st.rerun()
+if "1." in nav:
+st.session_state.memory["threads"][st.session_state.active_thread]["messages"] = []
+elif "2." in nav:
+st.session_state.memory["sites"] = []
+st.session_state.active_site_idx = 0
+elif "3." in nav:
+st.session_state.memory["videos"] = []
+elif "4." in nav:
+st.session_state.memory["prompts"] = []
+elif "5." in nav:
+st.session_state.memory["books"] = []
+else:
+st.session_state.memory["events"] = []
+save_memory(st.session_state.memory)
+st.rerun()
 tab_color = {
 "💗 1. Chat & Tutor": "#f8d7f0",
 "☕ 2. Own-Server Web & Apps": "#e6d5c3",
@@ -201,12 +210,14 @@ tab_color = {
 "🎨 5. Coloring Books & Novels": "#d1fae5",
 "📅 6. Business Calendar": "#fef3c7"
 }[nav]
-prev_color = st.session_state.get("prev_color", tab_color); st.session_state["prev_color"] = tab_color
-fade_id = st.session_state.get("fade_id", 0) + 1; st.session_state["fade_id"] = fade_id
+prev_color = st.session_state.get("prev_color", tab_color)
+st.session_state["prev_color"] = tab_color
+fade_id = st.session_state.get("fade_id", 0) + 1
+st.session_state["fade_id"] = fade_id
 CLOUDS = "radial-gradient(circle at 12% 18%,rgba(255,255,255,0.92) 0 42px,transparent 44px),radial-gradient(circle at 16% 15%,rgba(255,255,255,0.92) 0 54px,transparent 56px),radial-gradient(circle at 21% 18%,rgba(255,255,255,0.92) 0 40px,transparent 42px),radial-gradient(circle at 72% 28%,rgba(255,255,255,0.88) 0 38px,transparent 40px),radial-gradient(circle at 76% 25%,rgba(255,255,255,0.88) 0 50px,transparent 52px),radial-gradient(circle at 81% 28%,rgba(255,255,255,0.88) 0 36px,transparent 38px),radial-gradient(circle at 38% 76%,rgba(255,255,255,0.88) 0 44px,transparent 46px),radial-gradient(circle at 43% 73%,rgba(255,255,255,0.88) 0 56px,transparent 58px),radial-gradient(circle at 48% 76%,rgba(255,255,255,0.88) 0 40px,transparent 42px)"
 anim = "none" if low_data else "cloudMove 18s ease-in-out infinite alternate"
-st.markdown(f"html,body,[class*='css'],.stApp,p,label,span,h1,h2,h3,div,input,textarea,button{{font-family:'Arial Rounded MT Bold','Comic Sans MS','Segoe UI',sans-serif!important;font-weight:800!important}}span[data-testid='stIconMaterial']{{font-family:'Material Symbols Rounded'!important;font-weight:400!important}}@keyframes bubblePop{{0%{{opacity:0;transform:scale(0.86) translateY(18px);border-radius:50%}}65%{{opacity:1;transform:scale(1.015) translateY(-3px);border-radius:28px}}100%{{opacity:1;transform:scale(1) translateY(0)}}}}@keyframes ringBurst{{0%{{box-shadow:0 0 0 0 rgba(244,114,182,0.75)}}100%{{box-shadow:0 0 0 28px rgba(244,114,182,0)}}}}@keyframes cloudMove{{0%{{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}}100%{{background-position:120px 30px,120px 30px,120px 30px,-100px 20px,-100px 20px,-100px 20px,90px -25px,90px -25px,90px -25px}}}}@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}@keyframes blink{{0%,92%,100%{{transform:scaleY(1)}}96%{{transform:scaleY(0.1)}}}}@keyframes colorFade_{fade_id}{{0%{{background-color:{prev_color}}}100%{{background-color:{tab_color}}}}}.block-container{{max-width:96%!important;padding:1rem 2rem 4rem 2rem!important}}header[data-testid='stHeader']{{background:transparent!important}}[data-testid='stAppViewContainer']{{background-color:{tab_color}!important;background-image:{CLOUDS}!important;animation:colorFade_{fade_id} 0.95s ease-in-out forwards,{anim}!important}}section[data-testid='stSidebar']{{background-image:{CLOUDS},linear-gradient(180deg,#e9d5ff 0%,#d8b4fe 100%)!important;border-right:2px solid #9333ea}}.stApp,.stApp p,.stApp label,.stApp span,.stApp h1,.stApp h2,.stApp h3,.stApp div{{color:#000!important}}input,textarea,div[data-baseweb='select']>div{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:14px!important}}button{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:99px!important;font-weight:800!important}}button[kind='primary']{{background:linear-gradient(90deg,{accent},#c084fc)!important;color:#000!important;border:none!important}}.hero-card{{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,0.94);padding:10px 22px;border-radius:32px;border:2px solid #f472b6;margin-bottom:12px}}.cookie-mascot{{animation:bob 2.8s ease-in-out infinite}}.cookie-eye{{animation:blink 4.2s infinite;transform-origin:center 66px}}div[role='radiogroup']{{background:#000!important;padding:8px 14px!important;border-radius:99px!important;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}}div[role='radiogroup'] label{{background:transparent!important;padding:6px 14px!important;border-radius:99px!important;transition:all 0.35s cubic-
-bezier(0.34,1.56,0.64,1)!important}}div[role='radiogroup'] label p{{color:#fff!important;font-weight:800!important;font-size:0.88rem!important}}div[role='radiogroup'] label:has(input:checked){{background:linear-gradient(90deg,{accent},#c084fc)!important;animation:ringBurst 0.55s ease-out!important;transform:scale(1.04)}}section.main .block-container>div>div>div:nth-child(n+4){{animation:bubblePop 0.5s cubic-bezier(0.34,1.56,0.64,1)!important}}.think{{display:inline-block;background:linear-gradient(90deg,{accent},#c084fc);color:#000!important;font-weight:900;padding:10px 22px;border-radius:99px;animation:bob 1s infinite}}div[data-testid='stChatMessage']{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important}}", unsafe_allow_html=True)
+st.markdown(f"html,body,[class*='css'],.stApp,p,label,span,h1,h2,h3,div,input,textarea,button{{font-family:'Arial Rounded MT Bold','Comic Sans MS','Segoe UI',sans-serif!important;font-weight:800!important}}span[data-testid='stIconMaterial']{{font-family:'Material Symbols Rounded'!important;font-weight:400!important}}@keyframes bubblePop{{0%{{opacity:0;transform:scale(0.86) translateY(18px);border-radius:50%}}65%{{opacity:1;transform:scale(1.015) translateY(-3px);border-radius:28px}}100%{{opacity:1;transform:scale(1) translateY(0)}}}}@keyframes ringBurst{{0%{{box-shadow:0 0 0 0 rgba(244,114,182,0.75)}}100%{{box-shadow:0 0 0 28px rgba(244,114,182,0)}}}}@keyframes cloudMove{{0%{{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}}100%{{background-position:120px 30px,120px 30px,120px 30px,-100px 20px,-100px 20px,-100px 20px,90px -25px,90px -25px,90px -25px}}}}@keyframes bob{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}@keyframes blink{{0%,92%,100%{{transform:scaleY(1)}}96%{{transform:scaleY(0.1)}}}}@keyframes colorFade_{fade_id}{{0%{{background-color:{prev_color}}}100%{{background-color:{tab_color}}}}}.block-container{{max-width:96%!important;padding:1rem 2rem 4rem 2rem!important}}header[data-testid='stHeader']{{background:transparent!important}}[data-testid='stAppViewContainer']{{background-color:{tab_color}!important;background-image:{CLOUDS}!important;animation:colorFade_{fade_id} 0.95s ease-in-out forwards,{anim}!important}}section[data-testid='stSidebar']{{background-image:{CLOUDS},linear-gradient(180deg,#e9d5ff 0%,#d8b4fe 100%)!important;border-right:2px solid #9333ea}}.stApp,.stApp p,.stApp label,.stApp span,.stApp h1,.stApp h2,.stApp h3,.stApp div{{color:#000!important}}input,textarea,div[data-baseweb='select']>div{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:14px!important}}button{{background:#fff!important;color:#000!important;border:1.5px solid #4b5563!important;border-radius:99px!important;font-weight:800!important}}button[kind='primary']{{background:linear-gradient(90deg,{accent},#c084fc)!important;color:#000!important;border:none!important}}.hero-card{{display:flex;align-
+items:center;gap:16px;background:rgba(255,255,255,0.94);padding:10px 22px;border-radius:32px;border:2px solid #f472b6;margin-bottom:12px}}.cookie-mascot{{animation:bob 2.8s ease-in-out infinite}}.cookie-eye{{animation:blink 4.2s infinite;transform-origin:center 66px}}div[role='radiogroup']{{background:#000!important;padding:8px 14px!important;border-radius:99px!important;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}}div[role='radiogroup'] label{{background:transparent!important;padding:6px 14px!important;border-radius:99px!important;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1)!important}}div[role='radiogroup'] label p{{color:#fff!important;font-weight:800!important;font-size:0.88rem!important}}div[role='radiogroup'] label:has(input:checked){{background:linear-gradient(90deg,{accent},#c084fc)!important;animation:ringBurst 0.55s ease-out!important;transform:scale(1.04)}}section.main .block-container>div>div>div:nth-child(n+4){{animation:bubblePop 0.5s cubic-bezier(0.34,1.56,0.64,1)!important}}.think{{display:inline-block;background:linear-gradient(90deg,{accent},#c084fc);color:#000!important;font-weight:900;padding:10px 22px;border-radius:99px;animation:bob 1s infinite}}div[data-testid='stChatMessage']{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important}}", unsafe_allow_html=True)
 
 ---------------------------------------------------------
 
@@ -274,7 +285,7 @@ st.error(f"Error: {e}")
 ---------------------------------------------------------
 
 
-TAB 2: OWN-SERVER GSAP WEBSITES & APPS (NO NETLIFY NEEDED)
+TAB 2: OWN-SERVER GSAP WEBSITES & APPS
 
 
 ---------------------------------------------------------
@@ -294,7 +305,7 @@ with st.popover("📷+"):
 up2 = st.file_uploader("Add brand logo, PDF menu, or video", type=["png", "jpg", "jpeg", "pdf", "txt", "mp4"], key="u2")
 b_info = p2.text_input("Services, Pricing Tiers & Contact Details", value="Botox, Emface ($150 consult), Glass-Skin Facial ($295), VIP Membership ($499/mo), 48H Delivery", label_visibility="collapsed")
 if up2:
-    preview_uploaded_media(up2, "🖼️ Brand Reference Popup")
+preview_uploaded_media(up2, "🖼️ Brand Reference Popup")
 if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
 if not api_key:
 st.error("Paste your API key in the sidebar first!")
@@ -313,7 +324,7 @@ f"Use rich CSS mesh gradients and custom inline SVGs so zero images ever break. 
 )
 contents = [p]
 if up2:
-    contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
+contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
 html = re.sub(r"^html\s*|\s*$", "", client.models.generate_content(model=model_choice, contents=contents).text.strip(), flags=re.MULTILINE)
 folder = os.path.join(SITES_DIR, slug)
 os.makedirs(folder, exist_ok=True)
@@ -342,7 +353,7 @@ d1.download_button("⬇️ Download Standalone index.html", data=active_site["ht
 if d2.button("📱 Record Free 9:16 Reel Walkthrough", use_container_width=True):
 out_mp4 = os.path.join(VIDEOS_DIR, f"{active_site['slug']}reel{int(time.time())}.mp4")
 with st.spinner("🎬 Recording 9:16 mobile showcase Reel..."):
-ok, msg = record_site_reel(active_site["html"], out_mp4, width=430, height=932, scroll_mode=True)
+ok, msg = render_html_to_mp4(active_site["html"], out_mp4, width=430, height=932, scroll_mode=True)
 if ok:
 st.session_state.memory["videos"].append({"prompt": f"9:16 Reel: {active_site['brand']}", "path": out_mp4})
 save_memory(st.session_state.memory)
@@ -355,7 +366,7 @@ components.html(active_site["html"], height=660, scrolling=True)
 ---------------------------------------------------------
 
 
-TAB 3: FREE MOTION-GRAPHICS VIDEO & REEL STUDIO (NO API NEEDED)
+TAB 3: FREE MOTION-GRAPHICS VIDEO & REEL STUDIO
 
 
 ---------------------------------------------------------
@@ -368,7 +379,7 @@ v_mode = st.radio(
 horizontal=True
 )
 if "Kinetic Motion-Graphics" in v_mode:
-vc1, vc2, vc3 = st.columns([0.5, 0.25, 0.25])
+vc1, vc2, vc3 = st.columns([0.55, 0.25, 0.20])
 mg_prompt = vc1.text_input("Describe Your Video Scene / Ad", value="Luxury MedSpa 48-Hour Digital Suite Reveal — Floating 3D Gold Cards, Glowing Rose Particles & Bold Kinetic Typography")
 mg_ratio = vc2.selectbox("Aspect Ratio", ("9:16 (Reels / TikTok)", "16:9 (YouTube / Web)"))
 mg_secs = vc3.slider("Duration (Seconds)", 4, 12, 7)
@@ -379,13 +390,13 @@ if st.button("Render Free Motion-Graphics MP4 🎬✨", type="primary", use_cont
 if not api_key:
 st.error("Paste your Gemini API key in the sidebar first!")
 else:
-with st.spinner("🎬 Cookie is choreographing GSAP motion graphics and rendering your
-MP4 video..."):
+with st.spinner("🎬 Cookie is choreographing GSAP motion graphics and rendering your MP4 video..."):
 try:
 client = genai.Client(api_key=api_key.strip())
 w, h = (720, 1280) if "9:16" in mg_ratio else (1280, 720)
 anim_p = (
-f"Create a self-contained, full-screen ({w}x{h}px, overflow:hidden) HTML5 + CSS3 + GSAP 3.12.5 motion-graphics commercial video animation for: '{mg_prompt}'. "
+f"Create a self-contained, full-screen ({w}x{h}px, overflow:hidden) HTML5 + CSS3 +
+GSAP 3.12.5 motion-graphics commercial video animation for: '{mg_prompt}'. "
 f"Include GSAP CDN (cloudflare.com). "
 f"Auto-play a {mg_secs}-second multi-scene timeline (gsap.timeline()) with animated glowing mesh gradients, floating 3D glassmorphic cards, particle sparkles, "
 f"kinetic split-text headlines, and smooth camera zoom/pan transitions. Zero scrollbars, zero buttons. Return ONLY raw HTML starting with ."
@@ -450,7 +461,8 @@ st.session_state.memory["videos"].append({"prompt": v_prompt.strip(), "path": pa
 save_memory(st.session_state.memory)
 st.rerun()
 except Exception as e:
-st.error(f"Veo API note (use Free Kinetic Motion-Graphics mode above for $0 videos): {e}")
+st.error(f"Veo API note (use Free Kinetic Motion-Graphics mode above for $0 videos):
+{e}")
 for v in reversed(st.session_state.memory["videos"]):
 st.markdown(f"🎬 {v['prompt']}")
 if os.path.exists(v["path"]):
@@ -468,7 +480,7 @@ TAB 4: ROBLOX LUAU STUDIO, PROMPT MAKER & CODE LAB
 
 elif nav == "💜 4. Roblox & Code Lab":
 st.subheader("💜 Royal Lavender Lab — Roblox Luau Studio, Prompt Maker & Software Generator")
-lc1, lc2 = st.columns([0.72, 0.28])
+lc1, lc2 = st.columns([0.65, 0.35])
 with lc1:
 lab_goal = st.text_area(
 "Describe the Roblox game system, software, or master prompt you want:",
@@ -540,7 +552,7 @@ TAB 5: COLORING BOOKS & NOVEL STUDIO
 elif nav == "🎨 5. Coloring Books & Novels":
 st.subheader("🎨 Mint Matcha Publishing — Coloring Book & Novel Studio")
 book_mode = st.radio("Creative Format", ("🖍️ Printable Coloring Book Pack (SVG Line Art)", "📖 Multi-Chapter Novel / eBook Writer"), horizontal=True)
-bc1, bc2 = st.columns([0.7, 0.3])
+bc1, bc2 = st.columns([0.75, 0.25])
 book_topic = bc1.text_input("Book Theme / Novel Premise", value="Enchanted Parisian Tea Shop & Cloud Kittens" if "Coloring" in book_mode else "A young founder in Delhi who builds a global luxury AI empire in 48 hours")
 page_count = bc2.slider("Pages / Chapters to Generate", 1, 6, 3)
 if st.button("Create & Render Book ✨📚", type="primary", use_container_width=True):
@@ -557,8 +569,7 @@ f"Each page must be a clean white A4 printable container (page-break-after: alwa
 f"crisp black-and-white line-art SVG illustration (stroke='#000', fill='none' or '#fff', stroke-width='2.5') designed specifically for coloring. "
 f"Include a '🖨️ Print / Save as PDF' button at the top. Return ONLY raw HTML starting with ."
 )
-book_out = re.sub(r"^html\s*|\s*$", "",
-client.models.generate_content(model=model_choice, contents=bp).text.strip(), flags=re.MULTILINE)
+book_out = re.sub(r"^html\s*|\s*$", "", client.models.generate_content(model=model_choice, contents=bp).text.strip(), flags=re.MULTILINE)
 st.session_state.memory["books"].append({"title": f"Coloring Book: {book_topic}", "kind": "coloring", "content": book_out})
 else:
 np = (
@@ -591,7 +602,7 @@ TAB 6: BUSINESS COMMAND & INTERACTIVE CALENDAR
 elif nav == "📅 6. Business Calendar":
 st.subheader("📅 Champagne Gold Command — Business Calendar, Client Launches & Closer Tracker")
 today = datetime.date.today()
-cal_c1, cal_c2 = st.columns([0.42, 0.58])
+cal_c1, cal_c2 = st.columns([0.38, 0.62])
 with cal_c1:
 st.markdown("### ➕ Log Client / Business Record")
 with st.form("biz_cal_form", clear_on_submit=True):
@@ -612,7 +623,8 @@ st.session_state.memory["events"].append({
 "status": ev_status,
 "notes": ev_notes.strip()
 })
-rerun()
+save_memory(st.session_state.memory)
+st.rerun()
 with cal_c2:
 ym1, ym2 = st.columns(2)
 sel_year = ym1.number_input("Year", min_value=2024, max_value=2030, value=today.year)
@@ -645,7 +657,7 @@ if not month_evs:
 st.info("No records logged for this month yet. Add your first client build or closer payout on the left!")
 else:
 for e in sorted(month_evs, key=lambda x: x["date"]):
-ec1, ec2 = st.columns([0.85, 0.15])
+ec1, ec2 = st.columns([0.88, 0.12])
 ec1.markdown(f"{e['date']} • {e['status']} — {e['title']} ({e['category']}) • ${float(e.get('amount', 0)):,.0f}  \n_{e.get('notes', '')}")
 if ec2.button("🗑️", key=f"del_ev{e['id']}"):
 st.session_state.memory["events"] = [x for x in st.session_state.memory["events"] if x["id"] != e["id"]]
