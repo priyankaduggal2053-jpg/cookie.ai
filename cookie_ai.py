@@ -820,8 +820,8 @@ elif nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Cursive Signature, 1-Sec Invoice, Leads & PDF Maker")
     tool = st.radio("Choose Tool", ("🧾 Invoice & Cursive Signature", "🎯 Closer Lead Generator", "📄 Custom PDF Generator"), horizontal=True)
 
-    if "Invoice" in tool:
-        c_sig, c_inv = st.columns(2)
+      if "Invoice" in tool:
+        c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
             st.markdown("### ✍️ Cursive Signature Studio")
             sig_text = st.text_input("Signature Name", value="Priyanka Duggal")
@@ -831,27 +831,53 @@ elif nav == "💼 7. Studio Aura Suite":
                 f'<div style="font-size:11px;color:#555;">FOUNDER & CEO • STUDIO AURA</div></div>',
                 unsafe_allow_html=True
             )
+            st.markdown("### 🌐 Studio Aura 4 Flagships")
+            st.caption("01 • MedSpa & 24/7 AI Concierge\n02 • SIP THEORY Interactive Commerce\n03 • GLO VIP Patient App (iOS/Android PWA)\n04 • AURA ESTATES Architectural Flagship")
+
         with c_inv:
             st.markdown("### 🧾 1-Second Luxury Invoice")
-            clinic = st.text_input("Clinic / Brand Name", placeholder="Harley Street Aesthetics")
-            person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
-            email = st.text_input("Client Email", placeholder="doctor@clinic.co.uk")
-            domain = st.text_input("Custom Domain", placeholder="clinic.co.uk")
-            tier = st.selectbox("Package Tier", [
-                "Tier 01 — Flagship + 24/7 AI Concierge ($1,200)",
-                "Tier 02 — 3-in-1 Growth & WhatsApp Suite ($4,500)",
-                "Tier 03 — Enterprise Custom Software & App ($15,000)"
+            ic1, ic2 = st.columns(2)
+            with ic1:
+                clinic = st.text_input("Clinic / Brand Name", placeholder="Harley Street Aesthetics")
+                email = st.text_input("Client Email", placeholder="doctor@clinic.co.uk")
+            with ic2:
+                person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
+                domain = st.text_input("Custom Domain", placeholder="clinic.co.uk")
+
+            service_flagship = st.selectbox("Select Service (From 4 Studio Aura Flagships)", [
+                "01 • AURA MedSpa & 24/7 AI Concierge",
+                "02 • SIP THEORY Interactive Commerce Storefront",
+                "03 • GLO Installable VIP Patient App (PWA)",
+                "04 • AURA ESTATES Architectural Real Estate Flagship"
             ])
-            price = 1200.0 if "$1,200" in tier else (4500.0 if "$4,500" in tier else 15000.0)
-            pay_link = st.text_input("PayPal Link (Optional)", placeholder="https://paypal.com...")
+
+            t1, t2 = st.columns([0.65, 0.35])
+            tier = t1.selectbox("Investment Tier", [
+                "Tier 01 — Rapid Launch Flagship + AI ($1,200)",
+                "Tier 02 — 3-in-1 Growth & WhatsApp Suite ($4,500)",
+                "Tier 03 — Enterprise Clinic & App Ecosystem ($15,000)",
+                "Custom Project Quote"
+            ])
+            default_price = 1200.0 if "$1,200" in tier else (4500.0 if "$4,500" in tier else (15000.0 if "$15,000" in tier else 2500.0))
+            price = t2.number_input("Total Amount ($)", min_value=0.0, value=default_price, step=100.0)
+            deposit_due = price * 0.50
+
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Total Amount", f"${price:,.2f}")
+            m2.metric("50% Deposit Due Now", f"${deposit_due:,.2f}")
+            m3.metric("50% Balance on Launch", f"${deposit_due:,.2f}")
+
+            pay_link = st.text_input("PayPal / Payment Link (Optional)", placeholder="https://paypal.com...")
+            combined_item = f"{service_flagship} — {tier}"
             st.download_button(
-                f"⬇️ Download Luxury Invoice PDF (${price/2:,.0f} Deposit)",
-                data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text),
+                f"⬇️ Download Luxury Invoice PDF (${deposit_due:,.2f} Deposit)",
+                data=build_aura_invoice_pdf(clinic, person, email, domain, combined_item, price, pay_link, sig_text),
                 file_name=f"Studio_Aura_Invoice_{(clinic or 'Client').replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 type="primary",
                 use_container_width=True
             )
+
 
     elif "Lead Generator" in tool:
         st.markdown("### 🎯 Closer Lead Pack Generator")
