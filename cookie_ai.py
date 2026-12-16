@@ -105,6 +105,123 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
     finally:
         if os.path.exists(html_path):
             os.remove(html_path) 
+            def novel_to_docx_bytes(title, content):
+    from docx import Document
+    from docx.shared import Pt
+    doc = Document()
+    doc.add_heading(title, level=0)
+    for line in content.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if s.startswith("## "):
+            doc.add_heading(s[3:], level=2)
+        elif s.startswith("# "):
+            doc.add_heading(s[2:], level=1)
+        else:
+            p = doc.add_paragraph(s.replace("**", ""))
+            p.paragraph_format.space_after = Pt(8)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text):
+    from fpdf import FPDF
+    def c(t):
+        return str(t or "").encode("latin-1", "replace").decode("latin-1")
+    pdf = FPDF("P", "mm", "A4")
+    pdf.add_page()
+    pdf.set_fill_color(246, 248, 246)
+    pdf.rect(0, 0, 210, 297, "F")
+    pdf.set_fill_color(255, 255, 255)
+    pdf.rect(12, 12, 186, 273, "F")
+    pdf.set_draw_color(184, 198, 188)
+    pdf.rect(12, 12, 186, 273, "D")
+
+    pdf.set_xy(20, 20)
+    pdf.set_font("Times", "I", 32)
+    pdf.set_text_color(61, 82, 71)
+    pdf.cell(90, 14, "Invoice", ln=0)
+
+    pdf.set_xy(115, 22)
+    pdf.set_font("Times", "B", 13)
+    pdf.set_text_color(26, 26, 46)
+    pdf.cell(75, 6, "STUDIO AURA", align="R", ln=1)
+
+    pdf.set_xy(20, 42)
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.set_text_color(61, 82, 71)
+    pdf.cell(90, 5, f"DATE: {datetime.date.today().strftime('%B %d, %Y')}", ln=0)
+    pdf.cell(80, 5, "48-HOUR SPRINT DELIVERY", align="R", ln=1)
+
+    pdf.set_xy(20, 54)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.set_text_color(26, 26, 46)
+    pdf.cell(90, 6, c(f"Billed To: {clinic or 'Client Clinic'}"), ln=0)
+    pdf.cell(80, 6, "Issued By: Studio Aura", align="R", ln=1)
+
+    pdf.set_xy(20, 61)
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(75, 85, 99)
+    pdf.cell(90, 5, c(f"Attn: {person} | {email} | {domain}"), ln=0)
+    pdf.cell(80, 5, "Priyanka Duggal | studioaura.delhi@gmail.com", align="R", ln=1)
+
+    pdf.set_xy(20, 76)
+    pdf.set_fill_color(61, 82, 71)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(105, 8, "  PACKAGE TIER", fill=True, ln=0)
+    pdf.cell(32, 8, "TOTAL", align="R", fill=True, ln=0)
+    pdf.cell(33, 8, "50% DEPOSIT  ", align="R", fill=True, ln=1)
+
+    dep = price / 2.0
+    pdf.set_xy(20, 87)
+    pdf.set_text_color(26, 26, 46)
+    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.cell(105, 7, c(f"  {tier}"), ln=0)
+    pdf.cell(32, 7, f"${price:,.2f}", align="R", ln=0)
+    pdf.cell(33, 7, f"${dep:,.2f}  ", align="R", ln=1)
+
+    pdf.set_xy(20, 102)
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(75, 85, 99)
+    pdf.multi_cell(170, 5, c(
+        f"Payment Link: {pay_link or 'Official PayPal checkout link attached.'}\n"
+        "Terms: 50% deposit initiates your 48-hour build. Remaining 50% due upon final preview before custom domain launch."
+    ))
+
+    pdf.set_xy(112, 215)
+    pdf.set_font("Times", "I", 22)
+    pdf.set_text_color(42, 54, 48)
+    pdf.cell(75, 10, c(sig_text or "Priyanka Duggal"), ln=1)
+    y = pdf.get_y()
+    pdf.set_draw_color(139, 111, 71)
+    pdf.line(112, y, 174, y)
+    pdf.set_xy(112, y + 2)
+    pdf.set_font("Helvetica", "B", 8)
+    pdf.set_text_color(107, 114, 128)
+    pdf.cell(75, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
+    return bytes(pdf.output())
+
+def build_custom_pdf(title, body, sig_text=""):
+    from fpdf import FPDF
+    def c(t):
+        return str(t or "").encode("latin-1", "replace").decode("latin-1")
+    pdf = FPDF("P", "mm", "A4")
+    pdf.add_page()
+    pdf.set_margins(20, 20, 20)
+    pdf.set_font("Times", "B", 16)
+    pdf.multi_cell(170, 8, c(title))
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.multi_cell(170, 5.5, c(body))
+    if sig_text.strip():
+        pdf.ln(10)
+        pdf.set_font("Times", "I", 20)
+        pdf.cell(80, 9, c(sig_text), ln=1)
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.cell(80, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
+    return bytes(pdf.output())
 if "memory" not in st.session_state or not isinstance(st.session_state.memory, dict):
     st.session_state.memory = load_memory()
 for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", [])):
@@ -129,7 +246,8 @@ TABS = [
     "🩶 3. Free Video & Reel Studio",
     "💜 4. Roblox & Code Lab",
     "🎨 5. Coloring Books & Novels",
-    "📅 6. Business Calendar"
+    "📅 6. Business Calendar",
+    "💼 7. Studio Aura Suite"
 ]
 nav = st.radio("Workspace", TABS, horizontal=True, label_visibility="collapsed")
 
@@ -211,7 +329,8 @@ tab_color = {
     "🩶 3. Free Video & Reel Studio": "#d1d5db",
     "💜 4. Roblox & Code Lab": "#e9d5ff",
     "🎨 5. Coloring Books & Novels": "#d1fae5",
-   "📅 6. Business Calendar": "#fbcfe8"
+    "📅 6. Business Calendar": "#fbcfe8",
+    "💼 7. Studio Aura Suite": "#e2ece5"
 }[nav]
 prev_color = st.session_state.get("prev_color", tab_color)
 st.session_state["prev_color"] = tab_color
@@ -545,20 +664,24 @@ elif nav == "💜 4. Roblox & Code Lab":
             ext = "lua" if "Roblox" in item["type"] else ("py" if "Python" in item["type"] else ("html" if "HTML" in item["type"] else "txt"))
             st.download_button(f"⬇️ Download .{ext}", data=item["output"], file_name=f"cookie_build_{idx}.{ext}", key=f"pr_dl_{idx}")
 elif nav == "🎨 5. Coloring Books & Novels":
-    st.subheader("🎨 Mint Matcha Publishing — Coloring Book & Novel Studio")
-    book_mode = st.radio("Creative Format", ("🖍️ Printable Coloring Book Pack (SVG Line Art)", "📖 Multi-Chapter Novel / eBook Writer"), horizontal=True)
+    st.subheader("🎨 Mint Matcha Publishing — Coloring Book & 30+ Chapter Novel Studio")
+    book_mode = st.radio("Creative Format", ("🖍️ Printable Coloring Book Pack (SVG Line Art)", "📖 Full-Length Novel Writer (Up to 40 Chapters • Word .docx)"), horizontal=True)
     bc1, bc2 = st.columns([0.75, 0.25])
-    book_topic = bc1.text_input("Book Theme / Novel Premise", value="Enchanted Parisian Tea Shop & Cloud Kittens" if "Coloring" in book_mode else "A young founder in Delhi who builds a global luxury AI empire in 48 hours")
-    page_count = bc2.slider("Pages / Chapters to Generate", 1, 6, 3)
+    book_topic = bc1.text_area(
+        "Book Premise, Characters, Tropes & Outline",
+        height=95,
+        value="Enchanted Parisian Tea Shop & Cloud Kittens" if "Coloring" in book_mode else "Title: The Bratva's Vow — Dark mafia romance trilogy, slow burn, possessive anti-hero, fierce heroine, high-stakes tension and dramatic twists"
+    )
+    page_count = bc2.slider("Pages / Chapters", 1, 40, 3 if "Coloring" in book_mode else 30)
 
-    if st.button("Create & Render Book ✨📚", type="primary", use_container_width=True):
+    if st.button("Create & Render Full Book ✨📚", type="primary", use_container_width=True):
         if not api_key:
             st.error("Paste your API key in the sidebar first!")
         else:
-            with st.spinner("🎨 Cookie is illustrating and writing your book..."):
-                try:
-                    client = genai.Client(api_key=api_key.strip())
-                    if "Coloring" in book_mode:
+            try:
+                client = genai.Client(api_key=api_key.strip())
+                if "Coloring" in book_mode:
+                    with st.spinner("🎨 Cookie is illustrating your printable coloring book..."):
                         bp = (
                             f"Create a printable {page_count}-page coloring book titled '{book_topic}' as a single self-contained HTML document. "
                             f"Each page must be a clean white A4 printable container (page-break-after: always) with a bold title, decorative border, and an intricate, "
@@ -567,18 +690,31 @@ elif nav == "🎨 5. Coloring Books & Novels":
                         )
                         raw_book = client.models.generate_content(model=model_choice, contents=bp).text.strip()
                         book_out = re.sub(r"^```html\s*|\s*```$", "", raw_book, flags=re.MULTILINE)
-                        st.session_state.memory["books"].append({"title": f"Coloring Book: {book_topic}", "kind": "coloring", "content": book_out})
-                    else:
+                        st.session_state.memory["books"].append({"title": f"Coloring Book: {book_topic[:45]}", "kind": "coloring", "content": book_out})
+                else:
+                    full_chapters = []
+                    batch_size = 5
+                    prog = st.progress(0, text="📖 Cookie is outlining & writing your full-length novel...")
+                    for start_ch in range(1, page_count + 1, batch_size):
+                        end_ch = min(start_ch + batch_size - 1, page_count)
+                        prog.progress(int((start_ch - 1) / page_count * 100), text=f"✍️ Writing Chapters {start_ch}–{end_ch} of {page_count}...")
+                        prev_summary = full_chapters[-1][-1500:] if full_chapters else "Beginning of the novel."
                         np = (
-                            f"Write an engaging, richly descriptive {page_count}-chapter novel/novella based on: '{book_topic}'. "
-                            f"Include a compelling book title, chapter headings, vivid sensory scenes, realistic dialogue, and emotional pacing."
+                            f"You are a bestselling fiction author writing a full-length {page_count}-chapter novel based on:\n{book_topic}\n\n"
+                            f"Write Chapters {start_ch} through {end_ch} in full, rich, immersive prose (at least 800-1,200 words per chapter). "
+                            f"Use '# Book Title' before Chapter 1 and '## Chapter X: Chapter Title' for every chapter. "
+                            f"Include vivid sensory details, emotional depth, sharp dialogue, and cliffhangers.\n"
+                            f"Story context so far: {prev_summary}"
                         )
-                        book_out = client.models.generate_content(model=model_choice, contents=np).text.strip()
-                        st.session_state.memory["books"].append({"title": f"Novel: {book_topic}", "kind": "novel", "content": book_out})
-                    save_memory(st.session_state.memory)
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Studio error: {e}")
+                        chunk = client.models.generate_content(model=model_choice, contents=np).text.strip()
+                        full_chapters.append(chunk)
+                    prog.progress(100, text="✅ Full novel complete!")
+                    book_out = "\n\n".join(full_chapters)
+                    st.session_state.memory["books"].append({"title": f"Novel ({page_count} Ch): {book_topic[:40]}", "kind": "novel", "content": book_out})
+                save_memory(st.session_state.memory)
+                st.rerun()
+            except Exception as e:
+                st.error(f"Studio error: {e}")
 
     for idx, bk in enumerate(reversed(st.session_state.memory["books"])):
         with st.expander(f"📖 {bk['title']}", expanded=(idx == 0)):
@@ -586,7 +722,15 @@ elif nav == "🎨 5. Coloring Books & Novels":
                 st.download_button("⬇️ Download Printable Coloring Book (.html -> Print PDF)", data=bk["content"], file_name=f"coloring_book_{idx}.html", mime="text/html", key=f"bk_dl_{idx}")
                 components.html(bk["content"], height=620, scrolling=True)
             else:
-                st.download_button("⬇️ Download Novel (.md)", data=bk["content"], file_name=f"novel_{idx}.md", mime="text/markdown", key=f"nv_dl_{idx}")
+                dc1, dc2 = st.columns(2)
+                dc1.download_button(
+                    "⬇️ Download Full Novel as Word (.docx)",
+                    data=novel_to_docx_bytes(bk["title"], bk["content"]),
+                    file_name=f"cookie_novel_{idx}.docx",
+                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    key=f"nv_docx_{idx}"
+                )
+                dc2.download_button("⬇️ Download Novel (.md)", data=bk["content"], file_name=f"novel_{idx}.md", mime="text/markdown", key=f"nv_dl_{idx}")
                 st.markdown(bk["content"])
 
 elif nav == "📅 6. Business Calendar":
@@ -659,6 +803,79 @@ elif nav == "📅 6. Business Calendar":
                     st.session_state.memory["events"] = [x for x in st.session_state.memory["events"] if x["id"] != e["id"]]
                     save_memory(st.session_state.memory)
                     st.rerun()
+        elif nav == "💼 7. Studio Aura Suite":
+    st.subheader("💼 Studio Aura Suite — Cursive Signature, 1-Sec Invoice, Leads & PDF Maker")
+    tool = st.radio("Choose Tool", ("🧾 Invoice & Cursive Signature", "🎯 Closer Lead Generator", "📄 Custom PDF Generator"), horizontal=True)
+
+    if "Invoice" in tool:
+        c_sig, c_inv = st.columns(2)
+        with c_sig:
+            st.markdown("### ✍️ Cursive Signature Studio")
+            sig_text = st.text_input("Signature Name", value="Priyanka Duggal")
+            st.markdown(
+                f'<div style="background:#F6F8F6;border:1.5px solid #8B6F47;border-radius:14px;padding:18px;text-align:center;">'
+                f'<div style="font-family:cursive;font-style:italic;font-size:32px;color:#2A3630;">{sig_text}</div>'
+                f'<div style="font-size:11px;color:#555;">FOUNDER & CEO • STUDIO AURA</div></div>',
+                unsafe_allow_html=True
+            )
+        with c_inv:
+            st.markdown("### 🧾 1-Second Luxury Invoice")
+            clinic = st.text_input("Clinic / Brand Name", placeholder="Harley Street Aesthetics")
+            person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
+            email = st.text_input("Client Email", placeholder="doctor@clinic.co.uk")
+            domain = st.text_input("Custom Domain", placeholder="clinic.co.uk")
+            tier = st.selectbox("Package Tier", [
+                "Tier 01 — Flagship + 24/7 AI Concierge ($1,200)",
+                "Tier 02 — 3-in-1 Growth & WhatsApp Suite ($4,500)",
+                "Tier 03 — Enterprise Custom Software & App ($15,000)"
+            ])
+            price = 1200.0 if "$1,200" in tier else (4500.0 if "$4,500" in tier else 15000.0)
+            pay_link = st.text_input("PayPal Link (Optional)", placeholder="https://paypal.com...")
+            st.download_button(
+                f"⬇️ Download Luxury Invoice PDF (${price/2:,.0f} Deposit)",
+                data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text),
+                file_name=f"Studio_Aura_Invoice_{(clinic or 'Client').replace(' ', '_')}.pdf",
+                mime="application/pdf",
+                type="primary",
+                use_container_width=True
+            )
+
+    elif "Lead Generator" in tool:
+        st.markdown("### 🎯 Closer Lead Pack Generator")
+        niche = st.text_input("Target Niche", value="Owner-Operated Boutique MedSpas & Aesthetic Clinics")
+        region = st.text_input("Target Cities", value="London (UK), Dubai (UAE), Miami & Beverly Hills (USA)")
+        count = st.slider("Number of Leads", 10, 50, 25)
+        if st.button("Generate Lead Pack 🎯", type="primary", use_container_width=True):
+            if not api_key:
+                st.error("Paste your Gemini API key in the sidebar first!")
+            else:
+                with st.spinner("Generating boutique leads..."):
+                    client = genai.Client(api_key=api_key.strip())
+                    prompt_l = f"Create a clean markdown table of {count} real owner-operated boutique {niche} in {region}. Columns: | # | Clinic Name | City | Founder | Phone/WhatsApp | Email | Pitch Angle |. Return ONLY the table."
+                    st.session_state["last_leads"] = client.models.generate_content(model=model_choice, contents=prompt_l).text.strip()
+        if st.session_state.get("last_leads"):
+            st.markdown(st.session_state["last_leads"])
+            st.download_button(
+                "⬇️ Download Leads as Word (.docx)",
+                data=novel_to_docx_bytes(f"Studio Aura Leads — {region}", st.session_state["last_leads"]),
+                file_name="studio_aura_leads.docx",
+                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            )
+
+    else:
+        st.markdown("### 📄 1-Click PDF Generator")
+        p_title = st.text_input("PDF Title", value="Studio Aura — Custom Proposal")
+        p_body = st.text_area("PDF Text Content", height=200)
+        p_sig = st.text_input("Signature Text (leave blank for none)", value="Priyanka Duggal")
+        if p_body.strip():
+            st.download_button(
+                "⬇️ Download PDF",
+                data=build_custom_pdf(p_title, p_body, p_sig),
+                file_name="studio_aura_document.pdf",
+                mime="application/pdf",
+                type="primary"
+            )
+
 
 
 
