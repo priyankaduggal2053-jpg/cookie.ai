@@ -816,7 +816,7 @@ elif nav == "📅 6. Business Calendar":
                     st.session_state.memory["events"] = [x for x in st.session_state.memory["events"] if x["id"] != e["id"]]
                     save_memory(st.session_state.memory)
                     st.rerun()
-        elif nav == "💼 7. Studio Aura Suite":
+elif nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Cursive Signature, 1-Sec Invoice, Leads & PDF Maker")
     tool = st.radio("Choose Tool", ("🧾 Invoice & Cursive Signature", "🎯 Closer Lead Generator", "📄 Custom PDF Generator"), horizontal=True)
 
