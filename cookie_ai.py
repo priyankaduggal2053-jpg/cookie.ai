@@ -844,7 +844,7 @@ elif nav == "💼 7. Studio Aura Suite":
                 person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
                 domain = st.text_input("Custom Domain", placeholder="clinic.co.uk")
 
-            service_flagship = st.selectbox("Select Service (From 4 Studio Aura Flagships)", [
+            service_flagship = st.selectbox("Select Service Style (From 4 Studio Aura Flagships)", [
                 "01 • AURA MedSpa & 24/7 AI Concierge",
                 "02 • SIP THEORY Interactive Commerce Storefront",
                 "03 • GLO Installable VIP Patient App (PWA)",
@@ -852,14 +852,17 @@ elif nav == "💼 7. Studio Aura Suite":
             ])
 
             t1, t2 = st.columns([0.65, 0.35])
-            tier = t1.selectbox("Investment Tier", [
-                "Tier 01 — Rapid Launch Flagship + AI ($1,200)",
-                "Tier 02 — 3-in-1 Growth & WhatsApp Suite ($4,500)",
-                "Tier 03 — Enterprise Clinic & App Ecosystem ($15,000)",
-                "Custom Project Quote"
+            tier = t1.selectbox("Select Package Tier", [
+                "Tier 01 — Websites + AI Concierge",
+                "Tier 02 — Websites + AI Concierge + VIP Installable App",
+                "Tier 03 — Websites + AI Concierge + VIP App + Google Promotion",
+                "Tier 04 — Websites + AI Concierge + VIP App + Google Promotion + Ads",
+                "Tier 05 — Website + AI Concierge + VIP App + Promotion + Automation Chat",
+                "Tier 06 — Automation",
+                "Tier 07 — Softwares",
+                "Tier 08 — Debug / Fixing"
             ])
-            default_price = 1200.0 if "$1,200" in tier else (4500.0 if "$4,500" in tier else (15000.0 if "$15,000" in tier else 2500.0))
-            price = t2.number_input("Total Amount ($)", min_value=0.0, value=default_price, step=100.0)
+            price = t2.number_input("Total Amount ($)", min_value=0.0, value=1200.0, step=100.0)
             deposit_due = price * 0.50
 
             m1, m2, m3 = st.columns(3)
@@ -868,7 +871,7 @@ elif nav == "💼 7. Studio Aura Suite":
             m3.metric("50% Balance on Launch", f"${deposit_due:,.2f}")
 
             pay_link = st.text_input("PayPal / Payment Link (Optional)", placeholder="https://paypal.com...")
-            combined_item = f"{service_flagship} — {tier}"
+            combined_item = f"{tier} ({service_flagship})"
             st.download_button(
                 f"⬇️ Download Luxury Invoice PDF (${deposit_due:,.2f} Deposit)",
                 data=build_aura_invoice_pdf(clinic, person, email, domain, combined_item, price, pay_link, sig_text),
@@ -878,6 +881,8 @@ elif nav == "💼 7. Studio Aura Suite":
                 use_container_width=True
             )
 
+
+       
 
     elif "Lead Generator" in tool:
         st.markdown("### 🎯 Closer Lead Pack Generator")
