@@ -841,8 +841,7 @@ elif nav == "📅 6. Business Calendar":
 elif nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Cursive Signature, 1-Sec Invoice, Leads & PDF Maker")
     tool = st.radio("Choose Tool", ("🧾 Invoice & Cursive Signature", "🎯 Closer Lead Generator", "📄 Custom PDF Generator"), horizontal=True)
-
-    if "Invoice" in tool:
+        if "Invoice" in tool:
         c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
             st.markdown("### ✍️ Cursive Signature Studio")
@@ -853,8 +852,6 @@ elif nav == "💼 7. Studio Aura Suite":
                 f'<div style="font-size:11px;color:#555;">FOUNDER & CEO • STUDIO AURA</div></div>',
                 unsafe_allow_html=True
             )
-            st.markdown("### 🌐 Studio Aura 4 Flagships")
-            st.caption("01 • MedSpa & 24/7 AI Concierge\n02 • SIP THEORY Interactive Commerce\n03 • GLO VIP Patient App (iOS/Android PWA)\n04 • AURA ESTATES Architectural Flagship")
 
         with c_inv:
             st.markdown("### 🧾 1-Second Luxury Invoice")
@@ -865,13 +862,6 @@ elif nav == "💼 7. Studio Aura Suite":
             with ic2:
                 person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
                 domain = st.text_input("Custom Domain", placeholder="clinic.co.uk")
-
-            service_flagship = st.selectbox("Select Service Style (From 4 Studio Aura Flagships)", [
-                "01 • AURA MedSpa & 24/7 AI Concierge",
-                "02 • SIP THEORY Interactive Commerce Storefront",
-                "03 • GLO Installable VIP Patient App (PWA)",
-                "04 • AURA ESTATES Architectural Real Estate Flagship"
-            ])
 
             t1, t2 = st.columns([0.65, 0.35])
             tier = t1.selectbox("Select Package Tier", [
@@ -893,15 +883,15 @@ elif nav == "💼 7. Studio Aura Suite":
             m3.metric("50% Balance on Launch", f"${deposit_due:,.2f}")
 
             pay_link = st.text_input("PayPal / Payment Link (Optional)", placeholder="https://paypal.com...")
-            combined_item = f"{tier} ({service_flagship})"
             st.download_button(
                 f"⬇️ Download Luxury Invoice PDF (${deposit_due:,.2f} Deposit)",
-                data=build_aura_invoice_pdf(clinic, person, email, domain, combined_item, price, pay_link, sig_text),
+                data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text),
                 file_name=f"Studio_Aura_Invoice_{(clinic or 'Client').replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 type="primary",
                 use_container_width=True
             )
+
 
 
        
