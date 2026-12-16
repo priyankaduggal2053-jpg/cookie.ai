@@ -820,7 +820,7 @@ elif nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Cursive Signature, 1-Sec Invoice, Leads & PDF Maker")
     tool = st.radio("Choose Tool", ("🧾 Invoice & Cursive Signature", "🎯 Closer Lead Generator", "📄 Custom PDF Generator"), horizontal=True)
 
-      if "Invoice" in tool:
+    if "Invoice" in tool:
         c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
             st.markdown("### ✍️ Cursive Signature Studio")
