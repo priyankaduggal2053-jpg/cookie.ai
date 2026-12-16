@@ -105,7 +105,7 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
     finally:
         if os.path.exists(html_path):
             os.remove(html_path) 
-            def novel_to_docx_bytes(title, content):
+def novel_to_docx_bytes(title, content):
     from docx import Document
     from docx.shared import Pt
     doc = Document()
@@ -127,8 +127,7 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
 
 def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text):
     from fpdf import FPDF
-    def c(t):
-        return str(t or "").encode("latin-1", "replace").decode("latin-1")
+    c = lambda t: str(t or "").encode("latin-1", "replace").decode("latin-1")
     pdf = FPDF("P", "mm", "A4")
     pdf.add_page()
     pdf.set_fill_color(246, 248, 246)
@@ -137,35 +136,29 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.rect(12, 12, 186, 273, "F")
     pdf.set_draw_color(184, 198, 188)
     pdf.rect(12, 12, 186, 273, "D")
-
     pdf.set_xy(20, 20)
     pdf.set_font("Times", "I", 32)
     pdf.set_text_color(61, 82, 71)
     pdf.cell(90, 14, "Invoice", ln=0)
-
     pdf.set_xy(115, 22)
     pdf.set_font("Times", "B", 13)
     pdf.set_text_color(26, 26, 46)
     pdf.cell(75, 6, "STUDIO AURA", align="R", ln=1)
-
     pdf.set_xy(20, 42)
     pdf.set_font("Helvetica", "B", 9)
     pdf.set_text_color(61, 82, 71)
     pdf.cell(90, 5, f"DATE: {datetime.date.today().strftime('%B %d, %Y')}", ln=0)
     pdf.cell(80, 5, "48-HOUR SPRINT DELIVERY", align="R", ln=1)
-
     pdf.set_xy(20, 54)
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(26, 26, 46)
     pdf.cell(90, 6, c(f"Billed To: {clinic or 'Client Clinic'}"), ln=0)
     pdf.cell(80, 6, "Issued By: Studio Aura", align="R", ln=1)
-
     pdf.set_xy(20, 61)
     pdf.set_font("Helvetica", "", 8.5)
     pdf.set_text_color(75, 85, 99)
     pdf.cell(90, 5, c(f"Attn: {person} | {email} | {domain}"), ln=0)
     pdf.cell(80, 5, "Priyanka Duggal | studioaura.delhi@gmail.com", align="R", ln=1)
-
     pdf.set_xy(20, 76)
     pdf.set_fill_color(61, 82, 71)
     pdf.set_text_color(255, 255, 255)
@@ -173,7 +166,6 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.cell(105, 8, "  PACKAGE TIER", fill=True, ln=0)
     pdf.cell(32, 8, "TOTAL", align="R", fill=True, ln=0)
     pdf.cell(33, 8, "50% DEPOSIT  ", align="R", fill=True, ln=1)
-
     dep = price / 2.0
     pdf.set_xy(20, 87)
     pdf.set_text_color(26, 26, 46)
@@ -181,21 +173,42 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.cell(105, 7, c(f"  {tier}"), ln=0)
     pdf.cell(32, 7, f"${price:,.2f}", align="R", ln=0)
     pdf.cell(33, 7, f"${dep:,.2f}  ", align="R", ln=1)
-
     pdf.set_xy(20, 102)
     pdf.set_font("Helvetica", "", 8.5)
     pdf.set_text_color(75, 85, 99)
-    pdf.multi_cell(170, 5, c(
-        f"Payment Link: {pay_link or 'Official PayPal checkout link attached.'}\n"
-        "Terms: 50% deposit initiates your 48-hour build. Remaining 50% due upon final preview before custom domain launch."
-    ))
-
+    pdf.multi_cell(170, 5, c(f"Payment Link: {pay_link or 'Official PayPal checkout link attached.'}\nTerms: 50% deposit initiates your 48-hour build. Remaining 50% due upon final preview before custom domain launch."))
     pdf.set_xy(112, 215)
     pdf.set_font("Times", "I", 22)
     pdf.set_text_color(42, 54, 48)
     pdf.cell(75, 10, c(sig_text or "Priyanka Duggal"), ln=1)
     y = pdf.get_y()
     pdf.set_draw_color(139, 111, 71)
+    pdf.line(112, y, 174, y)
+    pdf.set_xy(112, y + 2)
+    pdf.set_font("Helvetica", "B", 8)
+    pdf.set_text_color(107, 114, 128)
+    pdf.cell(75, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
+    return bytes(pdf.output())
+
+def build_custom_pdf(title, body, sig_text=""):
+    from fpdf import FPDF
+    c = lambda t: str(t or "").encode("latin-1", "replace").decode("latin-1")
+    pdf = FPDF("P", "mm", "A4")
+    pdf.add_page()
+    pdf.set_margins(20, 20, 20)
+    pdf.set_font("Times", "B", 16)
+    pdf.multi_cell(170, 8, c(title))
+    pdf.ln(4)
+    pdf.set_font("Helvetica", "", 10)
+    pdf.multi_cell(170, 5.5, c(body))
+    if sig_text.strip():
+        pdf.ln(10)
+        pdf.set_font("Times", "I", 20)
+        pdf.cell(80, 9, c(sig_text), ln=1)
+        pdf.set_font("Helvetica", "B", 8)
+        pdf.cell(80, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
+    return bytes(pdf.output())
+
     pdf.line(112, y, 174, y)
     pdf.set_xy(112, y + 2)
     pdf.set_font("Helvetica", "B", 8)
