@@ -1030,8 +1030,7 @@ elif nav == "💼 7. Studio Aura Suite":
                 if b.get("portal_html"):
                     st.download_button("⬇️ Download Enterprise Portal (.html)", data=b["portal_html"], file_name=f"{b['brand'].replace(' ', '_')}_Enterprise_Portal.html", mime="text/html", key=f"ep_dl_{idx}")
                     if not low_data:
-                        components.html(b["portal_html"], height=560, scrolling=True)
-
+                            components.html(b["portal_html"], height=560, scrolling=True)
         elif "Invoice" in tool:
         c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
