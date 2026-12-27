@@ -961,7 +961,8 @@ elif nav == "📅 6. Business Calendar":
                     st.session_state.memory["events"] = [x for x in st.session_state.memory["events"] if x["id"] != e["id"]]
                     save_memory(st.session_state.memory)
                     st.rerun()
-elif nav == "💼 7. Studio Aura Suite":
+
+           elif nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — AI Voice & Enterprise Portal Builder, Invoices & Direct Leads")
     tool = st.radio(
         "Choose Tool",
@@ -1030,8 +1031,9 @@ elif nav == "💼 7. Studio Aura Suite":
                 if b.get("portal_html"):
                     st.download_button("⬇️ Download Enterprise Portal (.html)", data=b["portal_html"], file_name=f"{b['brand'].replace(' ', '_')}_Enterprise_Portal.html", mime="text/html", key=f"ep_dl_{idx}")
                     if not low_data:
-                            components.html(b["portal_html"], height=560, scrolling=True)
-        elif "Invoice" in tool:
+                        components.html(b["portal_html"], height=560, scrolling=True)
+
+    elif "Invoice" in tool:
         c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
             st.markdown("### ✍️ Real Signature Studio")
