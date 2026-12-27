@@ -976,7 +976,7 @@ elif nav == "📅 6. Business Calendar":
                     st.session_state.memory["events"] = [x for x in st.session_state.memory["events"] if x["id"] != e["id"]]
                     save_memory(st.session_state.memory)
                     st.rerun()
-    if nav == "💼 7. Studio Aura Suite":
+if nav == "💼 7. Studio Aura Suite":
           st.subheader("💼 Studio Aura Suite — AI Voice & Enterprise Portal Builder, Invoices & Direct Leads")
     tool = st.radio(
         "Choose Tool",
