@@ -165,13 +165,33 @@ def novel_to_docx_bytes(title, content):
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+DEFAULT_SIG_PATH = os.path.join(os.getcwd(), "priyanka_real_signature.png")
 
-def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text):
+def _stamp_real_signature(pdf, sig_img_bytes, sig_text, x=112, y=212):
+    raw_sig = sig_img_bytes
+    if not raw_sig and os.path.exists(DEFAULT_SIG_PATH):
+        with open(DEFAULT_SIG_PATH, "rb") as sf:
+            raw_sig = sf.read()
+    if raw_sig:
+        try:
+            tmp_sig = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+            tmp_sig.write(raw_sig)
+            tmp_sig.close()
+            pdf.image(tmp_sig.name, x=x, y=y - 5, h=15)
+            os.remove(tmp_sig.name)
+            return y + 11
+        except Exception:
+            pass
+    c = lambda t: str(t or "").replace("—", "-").replace("•", "-").encode("latin-1", "replace").decode("latin-1")
+    pdf.set_xy(x, y)
+    pdf.set_font("Times", "I", 22)
+    pdf.set_text_color(42, 54, 48)
+    pdf.cell(75, 10, c(sig_text or "Priyanka Duggal"), ln=1)
+    return pdf.get_y()
+
+def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text, sig_img_bytes=None):
     from fpdf import FPDF
-    def c(t):
-        clean = str(t or "").replace("—", "-").replace("•", "-")
-        return clean.encode("latin-1", "replace").decode("latin-1")
-
+    c = lambda t: str(t or "").replace("—", "-").replace("•", "-").encode("latin-1", "replace").decode("latin-1")
     pdf = FPDF("P", "mm", "A4")
     pdf.add_page()
     pdf.set_fill_color(246, 248, 246)
@@ -185,7 +205,6 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.set_font("Times", "I", 32)
     pdf.set_text_color(61, 82, 71)
     pdf.cell(90, 14, "Invoice", ln=0)
-
     pdf.set_xy(115, 22)
     pdf.set_font("Times", "B", 13)
     pdf.set_text_color(26, 26, 46)
@@ -239,11 +258,7 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
         "Terms: 50% deposit initiates your 48-hour build. Remaining 50% due upon final staging review before custom domain launch."
     ))
 
-    pdf.set_xy(112, 215)
-    pdf.set_font("Times", "I", 22)
-    pdf.set_text_color(42, 54, 48)
-    pdf.cell(75, 10, c(sig_text or "Priyanka Duggal"), ln=1)
-    y = pdf.get_y()
+    y = _stamp_real_signature(pdf, sig_img_bytes, sig_text, x=112, y=215)
     pdf.set_draw_color(139, 111, 71)
     pdf.line(112, y, 174, y)
     pdf.set_xy(112, y + 2)
@@ -252,10 +267,9 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.cell(75, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
     return bytes(pdf.output())
 
-def build_custom_pdf(title, body, sig_text=""):
+def build_custom_pdf(title, body, sig_text="", sig_img_bytes=None):
     from fpdf import FPDF
-    def c(t):
-        return str(t or "").replace("—", "-").replace("•", "-").encode("latin-1", "replace").decode("latin-1")
+    c = lambda t: str(t or "").replace("—", "-").replace("•", "-").encode("latin-1", "replace").decode("latin-1")
     pdf = FPDF("P", "mm", "A4")
     pdf.add_page()
     pdf.set_margins(20, 20, 20)
@@ -264,13 +278,15 @@ def build_custom_pdf(title, body, sig_text=""):
     pdf.ln(4)
     pdf.set_font("Helvetica", "", 10)
     pdf.multi_cell(170, 5.5, c(body))
-    if sig_text.strip():
+    if sig_img_bytes or sig_text.strip():
         pdf.ln(10)
-        pdf.set_font("Times", "I", 20)
-        pdf.cell(80, 9, c(sig_text), ln=1)
+        y = _stamp_real_signature(pdf, sig_img_bytes, sig_text, x=20, y=pdf.get_y())
+        pdf.set_xy(20, y + 2)
         pdf.set_font("Helvetica", "B", 8)
         pdf.cell(80, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
     return bytes(pdf.output())
+
+
 if "memory" not in st.session_state or not isinstance(st.session_state.memory, dict):
     st.session_state.memory = load_memory()
 for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", []), ("social_queue", []), ("ai_bundles", [])):
@@ -1005,17 +1021,26 @@ elif nav == "💼 7. Studio Aura Suite":
                     if not low_data:
                         components.html(b["portal_html"], height=560, scrolling=True)
 
-    elif "Invoice" in tool:
+        elif "Invoice" in tool:
         c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
-            st.markdown("### ✍️ Cursive Signature Studio")
-            sig_text = st.text_input("Signature Name", value="Priyanka Duggal")
-            st.markdown(
-                f'<div style="background:#F6F8F6;border:1.5px solid #8B6F47;border-radius:14px;padding:18px;text-align:center;">'
-                f'<div style="font-family:cursive;font-style:italic;font-size:32px;color:#2A3630;">{sig_text}</div>'
-                f'<div style="font-size:11px;color:#555;">FOUNDER & CEO • STUDIO AURA</div></div>',
-                unsafe_allow_html=True
-            )
+            st.markdown("### ✍️ Real Signature Studio")
+            sig_up = st.file_uploader("Upload Photo/Scan of Your Real Signature (PNG/JPG)", type=["png", "jpg", "jpeg", "webp"], key="real_sig_up")
+            if sig_up:
+                st.session_state["saved_real_sig"] = sig_up.getvalue()
+            real_sig_bytes = st.session_state.get("saved_real_sig")
+            if not real_sig_bytes and os.path.exists(DEFAULT_SIG_PATH):
+                real_sig_bytes = open(DEFAULT_SIG_PATH, "rb").read()
+            sig_text = st.text_input("Fallback Typed Signature", value="Priyanka Duggal")
+            if real_sig_bytes:
+                st.image(real_sig_bytes, caption="✅ Real Signature Loaded (Auto-Stamped on Every PDF)", width=210)
+            else:
+                st.markdown(
+                    f'<div style="background:#F6F8F6;border:1.5px solid #8B6F47;border-radius:14px;padding:18px;text-align:center;">'
+                    f'<div style="font-family:cursive;font-style:italic;font-size:32px;color:#2A3630;">{sig_text}</div>'
+                    f'<div style="font-size:11px;color:#555;">FOUNDER & CEO • STUDIO AURA</div></div>',
+                    unsafe_allow_html=True
+                )
 
         with c_inv:
             st.markdown("### 🧾 1-Second Luxury Invoice")
@@ -1046,12 +1071,14 @@ elif nav == "💼 7. Studio Aura Suite":
             pay_link = st.text_input("Wise / Stripe / PayPal Payment Link", placeholder="https://...")
             st.download_button(
                 f"⬇️ Download Luxury Invoice PDF (${deposit_due:,.2f} Deposit)",
-                data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text),
+                data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text, real_sig_bytes),
                 file_name=f"Studio_Aura_Invoice_{(clinic or 'Client').replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 type="primary",
                 use_container_width=True
             )
+
+
 
     elif "Lead Generator" in tool:
         st.markdown("### 🎯 Direct Decision-Maker Mobile Lead Generator (Zero Receptionists)")
