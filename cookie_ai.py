@@ -68,24 +68,18 @@ def strip_fences(txt, lang=""):
     fence = "`" * 3
     pat = rf"^{fence}{lang}\s*|\s*{fence}$"
     return re.sub(pat, "", txt, flags=re.MULTILINE).strip()
-    def fast_generate(prompt_text, gem_key, model_name, groq_key="", attachments=None):
-    # Uses Groq Llama-3.3-70B (ultra-fast ~500 tok/s) for pure text/code when groq_key is set; falls back cleanly to Gemini
+def fast_generate(prompt_text, gem_key, model_name, groq_key="", attachments=None):
     if groq_key and not attachments:
         try:
             from groq import Groq
             gclient = Groq(api_key=groq_key.strip())
-            resp = gclient.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=[{"role": "user", "content": prompt_text}],
-                temperature=0.6,
-                max_tokens=8192
-            )
+            resp = gclient.chat.completions.create(model="llama-3.3-70b-versatile", messages=[{"role": "user", "content": prompt_text}], temperature=0.6, max_tokens=8192)
             return resp.choices[0].message.content.strip()
         except Exception:
             pass
     client = genai.Client(api_key=gem_key.strip())
-    contents = [prompt_text] + (attachments or [])
-    return client.models.generate_content(model=model_name, contents=contents).text.strip()
+    return client.models.generate_content(model=model_name, contents=[prompt_text] + (attachments or [])).text.strip()
+   
 
 def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=True, duration_ms=7000):
     try:
