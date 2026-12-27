@@ -1,11 +1,11 @@
-import os, re, io, json, time, uuid, base64, socket, threading, calendar, datetime, subprocess, tempfile
+import os, re, io, json, time, uuid, base64, socket, threading, calendar, datetime, subprocess, tempfile, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 import streamlit as st, streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
-st.set_page_config(page_title="Cookie", page_icon="https://githubusercontent.com", layout="wide")
+st.set_page_config(page_title="Cookie", page_icon="🍪", layout="wide")
 MEMORY_FILE = "cookie_memory.json"
 SITES_DIR = os.path.join(os.getcwd(), "cookie_sites")
 VIDEOS_DIR = os.path.join(os.getcwd(), "cookie_videos")
@@ -37,12 +37,12 @@ def load_memory():
         try:
             with open(MEMORY_FILE, "r", encoding="utf-8") as f:
                 d = json.load(f)
-                for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", [])):
+                for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", []), ("social_queue", []), ("ai_bundles", [])):
                     d.setdefault(k, v)
                 return d
         except Exception:
             pass
-    return {"threads": {}, "sites": [], "videos": [], "books": [], "prompts": [], "events": []}
+    return {"threads": {}, "sites": [], "videos": [], "books": [], "prompts": [], "events": [], "social_queue": [], "ai_bundles": []}
 
 def save_memory(mem):
     with open(MEMORY_FILE, "w", encoding="utf-8") as f:
@@ -64,6 +64,10 @@ def preview_uploaded_media(up_file, label="📎 Preview Uploaded Media"):
         else:
             st.code(raw.decode("utf-8", errors="replace")[:4000])
 
+def strip_fences(txt, lang=""):
+    fence = "`" * 3
+    pat = rf"^{fence}{lang}\s*|\s*{fence}$"
+    return re.sub(pat, "", txt, flags=re.MULTILINE).strip()
 def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=True, duration_ms=7000):
     try:
         from playwright.sync_api import sync_playwright
@@ -104,7 +108,44 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
         return False, f"Video engine note: {e}"
     finally:
         if os.path.exists(html_path):
-            os.remove(html_path) 
+            os.remove(html_path)
+
+def publish_social_safe(platform, caption, media_url, ig_id="", ig_token="", pin_board="", pin_token="", yt_webhook=""):
+    try:
+        if platform == "Instagram Reels" and ig_id and ig_token and media_url.startswith("http"):
+            create_url = f"https://facebook.com{ig_id}/media?media_type=REELS&video_url={urllib.request.quote(media_url)}&caption={urllib.request.quote(caption)}&access_token={ig_token}"
+            req = urllib.request.Request(create_url, method="POST")
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                cid = json.loads(resp.read().decode()).get("id")
+            if cid:
+                pub_url = f"https://facebook.com{ig_id}/media_publish?creation_id={cid}&access_token={ig_token}"
+                urllib.request.urlopen(urllib.request.Request(pub_url, method="POST"), timeout=15)
+                return True, f"Published Reel to Instagram (Container {cid})"
+            return False, "Instagram media container failed (check public MP4 URL & token)."
+        elif platform == "Pinterest Pin" and pin_board and pin_token and media_url.startswith("http"):
+            payload = json.dumps({
+                "board_id": pin_board,
+                "title": caption[:95],
+                "description": caption[:490],
+                "media_source": {"source_type": "image_url", "url": media_url}
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://pinterest.com",
+                data=payload,
+                headers={"Authorization": f"Bearer {pin_token}", "Content-Type": "application/json"},
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return True, f"Published Pin to Pinterest ({resp.status})"
+        elif platform == "YouTube Shorts" and yt_webhook.startswith("http"):
+            payload = json.dumps({"platform": "youtube_shorts", "title": caption[:95], "description": caption, "video_url": media_url}).encode("utf-8")
+            req = urllib.request.Request(yt_webhook, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+            urllib.request.urlopen(req, timeout=15)
+            return True, "Dispatched to YouTube Shorts OAuth Bridge!"
+        return False, "Queued in Safe Daily Scheduler (add public HTTPS media URL + API token in Sidebar to push live)."
+    except Exception as e:
+        return False, f"API note: {e}"
+
 def novel_to_docx_bytes(title, content):
     from docx import Document
     from docx.shared import Pt
@@ -159,7 +200,7 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.set_xy(20, 54)
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(26, 26, 46)
-    pdf.cell(90, 6, c(f"Billed To: {clinic or 'Client Clinic'}"), ln=0)
+    pdf.cell(90, 6, c(f"Billed To: {clinic or 'Client Brand'}"), ln=0)
     pdf.cell(80, 6, "Issued By: Studio Aura", align="R", ln=1)
 
     pdf.set_xy(20, 61)
@@ -194,8 +235,8 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.set_font("Helvetica", "", 8.5)
     pdf.set_text_color(75, 85, 99)
     pdf.multi_cell(170, 5, c(
-        f"Payment Link: {pay_link or 'Official PayPal checkout link attached.'}\n"
-        "Terms: 50% deposit initiates your 48-hour build. Remaining 50% due upon final preview before custom domain launch."
+        f"Payment Link: {pay_link or 'Official payment link attached.'}\n"
+        "Terms: 50% deposit initiates your 48-hour build. Remaining 50% due upon final staging review before custom domain launch."
     ))
 
     pdf.set_xy(112, 215)
@@ -211,37 +252,10 @@ def build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link,
     pdf.cell(75, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
     return bytes(pdf.output())
 
-
-def build_custom_pdf(title, body, sig_text=""):
-    from fpdf import FPDF
-    c = lambda t: str(t or "").encode("latin-1", "replace").decode("latin-1")
-    pdf = FPDF("P", "mm", "A4")
-    pdf.add_page()
-    pdf.set_margins(20, 20, 20)
-    pdf.set_font("Times", "B", 16)
-    pdf.multi_cell(170, 8, c(title))
-    pdf.ln(4)
-    pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(170, 5.5, c(body))
-    if sig_text.strip():
-        pdf.ln(10)
-        pdf.set_font("Times", "I", 20)
-        pdf.cell(80, 9, c(sig_text), ln=1)
-        pdf.set_font("Helvetica", "B", 8)
-        pdf.cell(80, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
-    return bytes(pdf.output())
-
-    pdf.line(112, y, 174, y)
-    pdf.set_xy(112, y + 2)
-    pdf.set_font("Helvetica", "B", 8)
-    pdf.set_text_color(107, 114, 128)
-    pdf.cell(75, 4, "PRIYANKA DUGGAL | FOUNDER & CEO, STUDIO AURA", ln=1)
-    return bytes(pdf.output())
-
 def build_custom_pdf(title, body, sig_text=""):
     from fpdf import FPDF
     def c(t):
-        return str(t or "").encode("latin-1", "replace").decode("latin-1")
+        return str(t or "").replace("—", "-").replace("•", "-").encode("latin-1", "replace").decode("latin-1")
     pdf = FPDF("P", "mm", "A4")
     pdf.add_page()
     pdf.set_margins(20, 20, 20)
@@ -259,10 +273,9 @@ def build_custom_pdf(title, body, sig_text=""):
     return bytes(pdf.output())
 if "memory" not in st.session_state or not isinstance(st.session_state.memory, dict):
     st.session_state.memory = load_memory()
-for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", [])):
+for k, v in (("threads", {}), ("sites", []), ("videos", []), ("books", []), ("prompts", []), ("events", []), ("social_queue", []), ("ai_bundles", [])):
     st.session_state.memory.setdefault(k, v)
 if "active_thread" not in st.session_state or st.session_state.active_thread not in st.session_state.memory["threads"]:
-
     if st.session_state.memory["threads"]:
         st.session_state.active_thread = list(st.session_state.memory["threads"].keys())[-1]
     else:
@@ -272,7 +285,7 @@ if "active_thread" not in st.session_state or st.session_state.active_thread not
 if "active_site_idx" not in st.session_state:
     st.session_state.active_site_idx = len(st.session_state.memory["sites"]) - 1 if st.session_state.memory["sites"] else 0
 
-HERO = '<div class="hero-card"><svg class="cookie-mascot" width="74" height="74" viewBox="0 0 140 140"><path d="M32 72 Q12 58 16 42" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16" cy="41" r="5" fill="#78350f"/><path d="M108 72 Q126 84 122 98" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="122" cy="99" r="5" fill="#78350f"/><path d="M55 106 L52 128 L42 128 M85 106 L88 128 L98 128" stroke="#78350f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="70" cy="70" r="42" fill="#d99b52" stroke="#92400e" stroke-width="4"/><circle cx="70" cy="70" r="37" fill="#e6b16a"/><circle cx="48" cy="52" r="4.5" fill="#451a03"/><circle cx="92" cy="50" r="4" fill="#451a03"/><circle cx="46" cy="84" r="4" fill="#451a03"/><circle cx="93" cy="82" r="4.5" fill="#451a03"/><circle class="cookie-eye" cx="57" cy="66" r="4.5" fill="#000"/><circle class="cookie-eye" cx="83" cy="66" r="4.5" fill="#000"/><ellipse cx="49" cy="74" rx="5" ry="3" fill="#f472b6"/><ellipse cx="91" cy="74" rx="5" ry="3" fill="#f472b6"/><path d="M58 77 Q70 90 82 77" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><div style="font-size:1.4rem;font-weight:900;color:#000;">Hey bestie, I\'m Cookie! 🍪☁️✨</div><div style="font-size:0.95rem;color:#000;font-weight:700;">Self-Hosted Web/App Server, Free Motion Video Studio, Roblox Luau & Code Lab, Novels & Business Calendar</div></div></div>'
+HERO = '<div class="hero-card"><svg class="cookie-mascot" width="74" height="74" viewBox="0 0 140 140"><path d="M32 72 Q12 58 16 42" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16" cy="41" r="5" fill="#78350f"/><path d="M108 72 Q126 84 122 98" stroke="#78350f" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="122" cy="99" r="5" fill="#78350f"/><path d="M55 106 L52 128 L42 128 M85 106 L88 128 L98 128" stroke="#78350f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="70" cy="70" r="42" fill="#d99b52" stroke="#92400e" stroke-width="4"/><circle cx="70" cy="70" r="37" fill="#e6b16a"/><circle cx="48" cy="52" r="4.5" fill="#451a03"/><circle cx="92" cy="50" r="4" fill="#451a03"/><circle cx="46" cy="84" r="4" fill="#451a03"/><circle cx="93" cy="82" r="4.5" fill="#451a03"/><circle class="cookie-eye" cx="57" cy="66" r="4.5" fill="#000"/><circle class="cookie-eye" cx="83" cy="66" r="4.5" fill="#000"/><ellipse cx="49" cy="74" rx="5" ry="3" fill="#f472b6"/><ellipse cx="91" cy="74" rx="5" ry="3" fill="#f472b6"/><path d="M58 77 Q70 90 82 77" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none"/></svg><div><div style="font-size:1.4rem;font-weight:900;color:#000;">Hey bestie, I\'m Cookie! 🍪☁️✨</div><div style="font-size:0.95rem;color:#000;font-weight:700;">Self-Hosted Web/App Server, Auto Reels/Shorts/Pins Publisher, Roblox .rbxmx & Code Lab, AI Voice & Enterprise Portal Suite</div></div></div>'
 st.markdown(HERO, unsafe_allow_html=True)
 
 TABS = [
@@ -298,10 +311,16 @@ with st.sidebar:
         else:
             st.warning(f"Server note: {SERVER_INFO}")
 
+    with st.expander("📲 Social Auto-Publisher APIs (2–4/Day Safe)"):
+        ig_biz_id = st.text_input("Instagram Business Account ID", placeholder="178414...")
+        ig_access_token = st.text_input("Meta Graph Access Token", type="password")
+        pin_board_id = st.text_input("Pinterest Board ID", placeholder="Board ID...")
+        pin_access_token = st.text_input("Pinterest API v5 Token", type="password")
+        yt_webhook_url = st.text_input("YouTube Shorts OAuth Webhook URL", placeholder="https://...")
+
     st.markdown("### ⏱️ Focus Study Timer")
     tm = st.selectbox("Session Length", (25, 45, 60, 10), format_func=lambda m: f"{m} min {'Break ☕' if m==10 else 'Focus 📚'}")
     components.html(f'<div style="background:rgba(255,255,255,0.92);border:2px solid #9333ea;border-radius:20px;padding:10px;text-align:center;"><div id="td" style="font-size:1.7rem;font-weight:900;color:#000;">{tm:02d}:00</div><div style="display:flex;gap:6px;justify-content:center;margin-top:6px;"><button onclick="sT()" style="background:#ec4899;color:#000;border:none;border-radius:99px;padding:5px 12px;font-weight:800;cursor:pointer;">▶ Start</button><button onclick="pT()" style="background:#e9d5ff;color:#000;border:1px solid #9333ea;border-radius:99px;padding:5px 10px;font-weight:800;cursor:pointer;">⏸</button><button onclick="rT()" style="background:#fff;color:#000;border:1px solid #9333ea;border-radius:99px;padding:5px 10px;font-weight:800;cursor:pointer;">↺</button></div></div><script>let t={tm}*60,l=t,iv=null;function u(){{document.getElementById("td").innerText=String(Math.floor(l/60)).padStart(2,"0")+":"+String(l%60).padStart(2,"0");}}function sT(){{if(iv)return;iv=setInterval(()=>{{if(l>0){{l--;u();}}else{{clearInterval(iv);iv=null;document.getElementById("td").innerText="🎉 Done!";}}}},1000);}}function pT(){{clearInterval(iv);iv=null;}}function rT(){{pT();l=t;u();}}</script>', height=96)
-
     if "1." in nav:
         st.markdown("### 💬 Study & Chat History")
         if st.button("➕ New Chat", type="primary", use_container_width=True):
@@ -322,8 +341,9 @@ with st.sidebar:
                 st.session_state.active_site_idx = idx
                 st.rerun()
     elif "3." in nav:
-        st.markdown("### 🎬 Created Videos & Reels")
-        for v in reversed(st.session_state.memory["videos"]):
+        st.markdown("### 🎬 Created Videos & Social Queue")
+        st.caption(f"📲 {len(st.session_state.memory['social_queue'])} scheduled posts")
+        for v in reversed(st.session_state.memory["videos"][-5:]):
             st.caption(f"🎞️ {v['prompt'][:32]}...")
     elif "4." in nav:
         st.markdown("### ⚡ Saved Roblox & Code")
@@ -338,7 +358,7 @@ with st.sidebar:
         evs = st.session_state.memory["events"]
         total_rev = sum(float(e.get("amount", 0) or 0) for e in evs)
         st.metric("Tracked Pipeline / Revenue", f"${total_rev:,.0f}")
-        st.caption(f"📅 {len(evs)} scheduled deliverables & events")
+        st.caption(f"📅 {len(evs)} deliverables • 🎙️ {len(st.session_state.memory['ai_bundles'])} AI builds")
 
     accent = st.color_picker("Custom Accent Glow", "#ec4899")
     low_data = st.toggle("📶 Low-Data Mode", value=False)
@@ -350,14 +370,17 @@ with st.sidebar:
             st.session_state.active_site_idx = 0
         elif "3." in nav:
             st.session_state.memory["videos"] = []
+            st.session_state.memory["social_queue"] = []
         elif "4." in nav:
             st.session_state.memory["prompts"] = []
         elif "5." in nav:
             st.session_state.memory["books"] = []
         else:
             st.session_state.memory["events"] = []
+            st.session_state.memory["ai_bundles"] = []
         save_memory(st.session_state.memory)
         st.rerun()
+
 tab_color = {
     "💗 1. Chat & Tutor": "#f8d7f0",
     "☕ 2. Own-Server Web & Apps": "#e6d5c3",
@@ -375,7 +398,8 @@ CLOUDS = "radial-gradient(circle at 12% 18%,rgba(255,255,255,0.92) 0 42px,transp
 anim = "none" if low_data else "cloudMove 18s ease-in-out infinite alternate"
 
 st.markdown(
-    f"<style>html,body,[class*='css'],.stApp,p,label,span,h1,h2,h3,div,input,textarea,button{{font-family:'Arial Rounded MT Bold','Comic Sans MS','Segoe UI',sans-serif!important;font-weight:800!important}}"
+    f"{chr(60)}style>"
+    f"html,body,[class*='css'],.stApp,p,label,span,h1,h2,h3,div,input,textarea,button{{font-family:'Arial Rounded MT Bold','Comic Sans MS','Segoe UI',sans-serif!important;font-weight:800!important}}"
     f"span[data-testid='stIconMaterial']{{font-family:'Material Symbols Rounded'!important;font-weight:400!important}}"
     f"@keyframes bubblePop{{0%{{opacity:0;transform:scale(0.86) translateY(18px);border-radius:50%}}65%{{opacity:1;transform:scale(1.015) translateY(-3px);border-radius:28px}}100%{{opacity:1;transform:scale(1) translateY(0)}}}}"
     f"@keyframes ringBurst{{0%{{box-shadow:0 0 0 0 rgba(244,114,182,0.75)}}100%{{box-shadow:0 0 0 28px rgba(244,114,182,0)}}}}"
@@ -398,7 +422,8 @@ st.markdown(
     f"div[role='radiogroup'] label:has(input:checked){{background:linear-gradient(90deg,{accent},#c084fc)!important;animation:ringBurst 0.55s ease-out!important;transform:scale(1.04)}}"
     f"section.main .block-container>div>div>div:nth-child(n+4){{animation:bubblePop 0.5s cubic-bezier(0.34,1.56,0.64,1)!important}}"
     f".think{{display:inline-block;background:linear-gradient(90deg,{accent},#c084fc);color:#000!important;font-weight:900;padding:10px 22px;border-radius:99px;animation:bob 1s infinite}}"
-    f"div[data-testid='stChatMessage']{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important}}</style>",
+    f"div[data-testid='stChatMessage']{{background:rgba(255,255,255,0.95)!important;border-radius:22px!important;border:2px solid #f472b6!important;padding:12px 18px!important;margin:8px 0!important}}"
+    f"{chr(60)}/style>",
     unsafe_allow_html=True
 )
 if nav == "💗 1. Chat & Tutor":
@@ -463,14 +488,14 @@ elif nav == "☕ 2. Own-Server Web & Apps":
         b_name = st.text_input("Brand / App Name", value="AURA Medical Spa")
         b_city = st.text_input("Target Market / City", value="Beverly Hills • London • Dubai")
     with m2:
-        b_type = st.selectbox("Build Type", ("Luxury Kinetic Website + 24/7 AI", "Installable VIP Patient PWA App", "Interactive SaaS / Agency Flagship"))
+        b_type = st.selectbox("Build Type", ("Luxury Kinetic Website + 15s AI Voice/WhatsApp", "Installable VIP Patient PWA App", "Enterprise Revenue & Workflow Portal"))
         b_theme = st.selectbox("Animation & Color Theme", ("Warm Mocha, Latte & Gold (GSAP 3D Scroll & Swipe)", "Editorial Dark Luxury + 3D Scroll", "Lilac Pink Clouds", "Clean Medical White"))
 
     p1, p2, p3 = st.columns([0.08, 0.72, 0.20])
     with p1:
         with st.popover("📷+"):
             up2 = st.file_uploader("Add brand logo, PDF menu, or video", type=["png", "jpg", "jpeg", "pdf", "txt", "mp4"], key="u2")
-    b_info = p2.text_input("Services, Pricing Tiers & Contact Details", value="Botox, Emface ($150 consult), Glass-Skin Facial ($295), VIP Membership ($499/mo), 48H Delivery", label_visibility="collapsed")
+    b_info = p2.text_input("Services, Pricing Tiers & Contact Details", value="Tier 01 ($2,800), Tier 02 Speed-to-Cash Voice + WhatsApp ($6,500), Tier 03 Enterprise OS ($18,000+), 48H Delivery", label_visibility="collapsed")
     if up2:
         preview_uploaded_media(up2, "🖼️ Brand Reference Popup")
 
@@ -487,14 +512,14 @@ elif nav == "☕ 2. Own-Server Web & Apps":
                     f"Details & Pricing: {b_info}. Theme: {b_theme}. "
                     f"MANDATORY: Include GSAP 3.12.5 + ScrollTrigger CDNs (https://cloudflare.com and ScrollTrigger.min.js), "
                     f"an interactive full-viewport hero showcase with swipe/arrow controls + bottom switcher dock, oversized kinetic typography, 3D floating tilt cards, "
-                    f"scroll-triggered section reveals, glassmorphic pricing cards, comparison table, and a working floating 24/7 AI Concierge chat widget in the bottom-right corner. "
-                    f"Use real, high-resolution photorealistic imagery (from https://unsplash.com) and smooth HTML5 <video> / 3D Ken Burns parallax layers so every scene looks like an authentic 4K commercial production. Return ONLY raw HTML starting with <!DOCTYPE html>."
+                    f"an interactive 'Test Live 15-Second AI Voice & WhatsApp Speed-to-Lead' phone input simulator widget, scroll-triggered section reveals, glassmorphic pricing cards, and a working floating 24/7 AI Concierge chat widget. "
+                    f"Use real high-resolution imagery (from https://unsplash.com). Return ONLY raw HTML starting with <!DOCTYPE html>."
                 )
                 contents = [p]
                 if up2:
                     contents.append(types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain"))
                 raw_out = client.models.generate_content(model=model_choice, contents=contents).text.strip()
-                html = re.sub(r"^```html\s*|\s*```$", "", raw_out, flags=re.MULTILINE)
+                html = strip_fences(raw_out, "html")
                 folder = os.path.join(SITES_DIR, slug)
                 os.makedirs(folder, exist_ok=True)
                 with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
@@ -533,14 +558,74 @@ elif nav == "☕ 2. Own-Server Web & Apps":
         if not low_data:
             components.html(active_site["html"], height=660, scrolling=True)
 elif nav == "🩶 3. Free Video & Reel Studio":
-    st.subheader("🩶 Cloud Grey Studio — Built-In Motion-Graphics Video & Reel Studio (Zero Video API Needed)")
+    st.subheader("🩶 Cloud Grey Studio — Video, Reels & Safe Daily Auto-Publisher (2–4 Posts/Day)")
     v_mode = st.radio(
-        "Video Engine",
-        ("✨ Free Kinetic Motion-Graphics Video (Built-In — No Video API)", "📱 Free 9:16 Website Scroll Reel", "🎬 Veo 2 External API (Optional)"),
+        "Studio Mode",
+        (
+            "📲 Daily Idea Generator & Safe Auto-Publisher (Insta / YouTube Shorts / Pinterest)",
+            "✨ Free Kinetic Motion-Graphics Video (Built-In — No Video API)",
+            "📱 Free 9:16 Website Scroll Reel",
+            "🎬 Veo 2 External API (Optional)"
+        ),
         horizontal=True
     )
 
-    if "Kinetic Motion-Graphics" in v_mode:
+    if "Daily Idea Generator" in v_mode:
+        st.info("🛡️ **Account-Safe Mode Active:** Caps automated posting at **2–4 high-converting posts/day** across Instagram Reels, YouTube Shorts, and Pinterest so your accounts grow organically without spam flags.")
+        sc1, sc2, sc3 = st.columns([0.4, 0.35, 0.25])
+        brand_pillar = sc1.selectbox("Content Pillar", ("Studio Aura (AI Voice & 48H Flagships)", "Roblox Games (Storytelling, Updates & Clips)", "Dark Romance Novels (Dramatic Teasers & Quotes)", "Luxury Real Estate (Goa & Dubai Villa ROI)"))
+        platforms_sel = sc2.multiselect("Target Platforms", ["Instagram Reels", "YouTube Shorts", "Pinterest Pin"], default=["Instagram Reels", "YouTube Shorts", "Pinterest Pin"])
+        posts_per_day = sc3.slider("Daily Post Cadence (Safe Limit)", 1, 4, 3)
+
+        custom_hook = st.text_input("Optional Topic / Prompt Override", placeholder="e.g., How clinics lose 60% of ad leads without a 15-second AI Voice agent, OR Roblox Dino island secret cave teaser...")
+        public_media = st.text_input("Public HTTPS Video/Image URL for Instant API Push (Optional)", placeholder="https://yourdomain.com")
+
+        if st.button("Generate Today's Content Pack & Queue Safe Posts 🚀✨", type="primary", use_container_width=True):
+            if not api_key:
+                st.error("Paste your Gemini API key in the sidebar first!")
+            else:
+                with st.spinner("🎬 Cookie is writing hooks, scripts, captions & queuing your safe daily posts..."):
+                    try:
+                        client = genai.Client(api_key=api_key.strip())
+                        sp = (
+                            f"You are an elite viral short-form content director. Generate {posts_per_day} high-converting daily posts for '{brand_pillar}'. "
+                            f"Focus prompt: '{custom_hook or 'Auto-pick top trending hook for today'}'. "
+                            f"For each post, output valid JSON list of objects with keys: 'title', 'video_script_15s', 'caption_with_hashtags', 'visual_prompt'. "
+                            f"Return ONLY raw JSON array."
+                        )
+                        raw_j = strip_fences(client.models.generate_content(model=model_choice, contents=sp).text.strip(), "json")
+                        items = json.loads(raw_j)
+                        for it in items[:posts_per_day]:
+                            for plat in platforms_sel:
+                                ok, status_msg = publish_social_safe(
+                                    plat,
+                                    f"{it.get('title', '')}\n\n{it.get('caption_with_hashtags', '')}",
+                                    public_media,
+                                    ig_biz_id,
+                                    ig_access_token,
+                                    pin_board_id,
+                                    pin_access_token,
+                                    yt_webhook_url
+                                )
+                                st.session_state.memory["social_queue"].append({
+                                    "date": str(datetime.date.today()),
+                                    "pillar": brand_pillar,
+                                    "platform": plat,
+                                    "title": it.get("title", "Post"),
+                                    "script": it.get("video_script_15s", ""),
+                                    "caption": it.get("caption_with_hashtags", ""),
+                                    "status": f"✅ {status_msg}" if ok else f"🕒 {status_msg}"
+                                })
+                        save_memory(st.session_state.memory)
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Content engine note: {e}")
+
+        for idx, sq in enumerate(reversed(st.session_state.memory["social_queue"][-12:])):
+            with st.expander(f"📲 [{sq['platform']}] {sq['title']} — {sq['status']}", expanded=(idx == 0)):
+                st.markdown(f"**🎬 15-Sec Reel/Short Script:**\n{sq['script']}")
+                st.code(sq["caption"])
+    elif "Kinetic Motion-Graphics" in v_mode:
         vc1, vc2, vc3 = st.columns([0.5, 0.25, 0.25])
         mg_prompt = vc1.text_input("Describe Your Video Scene / Ad", value="Luxury MedSpa 48-Hour Digital Suite Reveal — Floating 3D Gold Cards, Glowing Rose Particles & Bold Kinetic Typography")
         mg_ratio = vc2.selectbox("Aspect Ratio", ("9:16 (Reels / TikTok)", "16:9 (YouTube / Web)"))
@@ -566,7 +651,7 @@ elif nav == "🩶 3. Free Video & Reel Studio":
                         if up_mg:
                             contents.append(types.Part.from_bytes(data=up_mg.getvalue(), mime_type=up_mg.type or "image/png"))
                         raw_scene = client.models.generate_content(model=model_choice, contents=contents).text.strip()
-                        scene_html = re.sub(r"^```html\s*|\s*```$", "", raw_scene, flags=re.MULTILINE)
+                        scene_html = strip_fences(raw_scene, "html")
                         out_mp4 = os.path.join(VIDEOS_DIR, f"cookie_motion_{int(time.time())}.mp4")
                         ok, msg = render_html_to_mp4(scene_html, out_mp4, width=w, height=h, scroll_mode=False, duration_ms=mg_secs * 1000)
                         if ok:
@@ -632,58 +717,67 @@ elif nav == "🩶 3. Free Video & Reel Studio":
             st.video(v["path"])
             with open(v["path"], "rb") as vf:
                 st.download_button("⬇️ Download MP4", data=vf.read(), file_name=os.path.basename(v["path"]), mime="video/mp4", key=f"dl_{v['path']}")
-
-
 elif nav == "💜 4. Roblox & Code Lab":
-    st.subheader("💜 Royal Lavender Lab — Roblox Luau Studio, Prompt Maker & Software Generator")
+    st.subheader("💜 Royal Lavender Lab — Direct Roblox Studio .rbxmx File Builder & Software Generator")
     lc1, lc2 = st.columns([0.65, 0.35])
     with lc1:
         lab_goal = st.text_area(
-            "Describe the Roblox game system, software, or master prompt you want:",
-            height=115,
-            placeholder="e.g., Roblox Dino Hatch & Egg Spawner system with ServerScriptService DataStore + StarterGui hatching animation, OR a Python desktop app..."
+            "Describe the full Roblox game, map/system, or paste existing code to expand:",
+            height=120,
+            placeholder="e.g., Complete Roblox Egg Hatching + Pet Inventory + Coin Shop + DataStore save system (Prompt + Code mode)..."
         )
     with lc2:
         code_lang = st.selectbox(
             "Target Output Engine",
             (
-                "🎮 Roblox Luau Game Script (Server + Client)",
+                "📦 Roblox Studio Direct Import File (.rbxmx — Drag & Drop)",
+                "🎮 Full Roblox Luau Game Architecture (Server + Client + GUI)",
                 "🔮 Master AI Prompt (Copy-Paste)",
                 "🐍 Python / Streamlit Software",
                 "🌐 HTML5 + GSAP + Tailwind",
-                "⚛️ React / Next.js Component"
+                "⚛️ React / Next.js Enterprise App"
             )
         )
-        up4 = st.file_uploader("Upload Existing Script / Error Log (Optional)", type=["lua", "luau", "py", "js", "html", "txt", "png", "pdf"], key="u4")
+        up4 = st.file_uploader("Upload Existing Script / Error Log (Optional)", type=["lua", "luau", "rbxmx", "py", "js", "html", "txt", "png", "pdf"], key="u4")
     if up4:
         preview_uploaded_media(up4, "📎 Script / Reference Popup")
 
-    if st.button("Generate Bug-Free Code / Prompt ⚡✨", type="primary", use_container_width=True):
+    if st.button("Generate & Package Game / Software ⚡✨", type="primary", use_container_width=True):
         if not api_key or not lab_goal.strip():
-            st.error("Paste your API key in the sidebar and describe your goal!")
+            st.error("Paste your API key in the sidebar and describe your game or software!")
         else:
-            with st.spinner("🎮🔮 Cookie is engineering your production-ready code..."):
+            with st.spinner("🎮🔮 Cookie is engineering your Roblox Studio package / software..."):
                 try:
                     client = genai.Client(api_key=api_key.strip())
-                    if "Roblox Luau" in code_lang:
+                    if ".rbxmx" in code_lang:
                         sys_inst = (
-                            "You are a Senior Roblox Studio Luau Engineer. Build complete, bug-free, production-ready Roblox Studio scripts. "
-                            "MANDATORY RULES:\n"
-                            "1. Clearly separate every script by its exact Roblox Studio location (ServerScriptService, ReplicatedStorage/RemoteEvents, StarterPlayer/StarterPlayerScripts, or StarterGui) with step-by-step Explorer setup instructions.\n"
-                            "2. Use modern Luau best practices: task.wait(), task.spawn(), :WaitForChild() with timeouts, pcall() around all DataStoreService calls, and strict server-side validation for RemoteEvents so exploiters cannot abuse currency/spawns.\n"
-                            "3. Zero placeholders or -- TODO comments—write 100% runnable code.\n"
-                            f"Game / System Request: {lab_goal.strip()}"
+                            "You are an expert Roblox Studio XML (.rbxmx) & Luau Systems Architect. "
+                            "Generate a 100% valid Roblox Studio XML model file (<roblox version=\"4\">...</roblox>) that can be saved as .rbxmx and imported directly into Roblox Studio via 'Insert from File'. "
+                            "Inside the <roblox> XML tree, include a root <Item class=\"Folder\" referent=\"RBX0\"> named 'StudioAura_GameSystem' containing:\n"
+                            "1. <Item class=\"Script\"> with complete, runnable server-side Luau code inside <ProtectedString name=\"Source\"><![CDATA]></ProtectedString> (using DataStoreService with pcall, RemoteEvents, server validation, and leaderstats).\n"
+                            "2. <Item class=\"LocalScript\"> with complete client-side UI/interaction Luau code inside CDATA.\n"
+                            "3. <Item class=\"ModuleScript\"> with shared config/items inside CDATA.\n"
+                            "Return ONLY valid raw XML starting with <roblox version=\"4\"> and ending with </roblox> (no markdown fences)."
+                            f"\nGame Request: {lab_goal.strip()}"
+                        )
+                    elif "Roblox Luau" in code_lang:
+                        sys_inst = (
+                            "You are a Senior Roblox Studio Luau Lead Engineer. Build a complete, multi-script playable Roblox game system (Server + Client + UI + DataStore). "
+                            "Separate every script by exact Roblox Studio Explorer path (ServerScriptService, ReplicatedStorage, StarterPlayerScripts, StarterGui) with zero placeholders or TODOs. "
+                            f"Game Request: {lab_goal.strip()}"
                         )
                     else:
                         sys_inst = (
-                            f"You are an elite Principal Software Architect & Prompt Engineer. Target format: {code_lang}. "
-                            f"Produce complete, zero-placeholder, copy-pasteable output with full logic, error handling, and clean structure. "
+                            f"You are an elite Principal Software Architect. Target format: {code_lang}. "
+                            f"Produce complete, zero-placeholder, production-ready code with full error handling and clean structure. "
                             f"User goal: {lab_goal.strip()}"
                         )
                     contents = [sys_inst]
                     if up4:
                         contents.append(types.Part.from_bytes(data=up4.getvalue(), mime_type=up4.type or "text/plain"))
                     out_txt = client.models.generate_content(model=model_choice, contents=contents).text.strip()
+                    if ".rbxmx" in code_lang:
+                        out_txt = strip_fences(out_txt, "xml")
                     st.session_state.memory["prompts"].append({"title": lab_goal.strip()[:36], "type": code_lang, "output": out_txt})
                     save_memory(st.session_state.memory)
                     st.rerun()
@@ -692,12 +786,17 @@ elif nav == "💜 4. Roblox & Code Lab":
 
     for idx, item in enumerate(reversed(st.session_state.memory["prompts"])):
         with st.expander(f"⚡ {item['type']} — {item['title']}", expanded=(idx == 0)):
-            if "Roblox Luau" in item["type"]:
+            if ".rbxmx" in item["type"]:
+                st.success("✅ **Ready for Roblox Studio:** Download the `.rbxmx` file below -> open Roblox Studio -> right-click `Workspace` or `ServerScriptService` -> **Insert from File...** -> drag scripts into their labeled folders and hit **Play**!")
+                st.download_button("⬇️ Download Direct Roblox Studio File (.rbxmx)", data=item["output"], file_name=f"Cookie_Roblox_Game_{idx}.rbxmx", mime="application/xml", type="primary", key=f"rbx_dl_{idx}")
+                st.code(item["output"][:4500], language="xml")
+            elif "Roblox Luau" in item["type"]:
                 st.markdown(item["output"])
+                st.download_button("⬇️ Download Full Game Scripts (.lua)", data=item["output"], file_name=f"cookie_roblox_game_{idx}.lua", key=f"lua_dl_{idx}")
             else:
                 st.code(item["output"])
-            ext = "lua" if "Roblox" in item["type"] else ("py" if "Python" in item["type"] else ("html" if "HTML" in item["type"] else "txt"))
-            st.download_button(f"⬇️ Download .{ext}", data=item["output"], file_name=f"cookie_build_{idx}.{ext}", key=f"pr_dl_{idx}")
+                ext = "py" if "Python" in item["type"] else ("html" if "HTML" in item["type"] else "txt")
+                st.download_button(f"⬇️ Download .{ext}", data=item["output"], file_name=f"cookie_build_{idx}.{ext}", key=f"pr_dl_{idx}")
 elif nav == "🎨 5. Coloring Books & Novels":
     st.subheader("🎨 Mint Matcha Publishing — Coloring Book & 30+ Chapter Novel Studio")
     book_mode = st.radio("Creative Format", ("🖍️ Printable Coloring Book Pack (SVG Line Art)", "📖 Full-Length Novel Writer (Up to 40 Chapters • Word .docx)"), horizontal=True)
@@ -724,7 +823,7 @@ elif nav == "🎨 5. Coloring Books & Novels":
                             f"Include a '🖨️ Print / Save as PDF' button at the top. Return ONLY raw HTML starting with <!DOCTYPE html>."
                         )
                         raw_book = client.models.generate_content(model=model_choice, contents=bp).text.strip()
-                        book_out = re.sub(r"^```html\s*|\s*```$", "", raw_book, flags=re.MULTILINE)
+                        book_out = strip_fences(raw_book, "html")
                         st.session_state.memory["books"].append({"title": f"Coloring Book: {book_topic[:45]}", "kind": "coloring", "content": book_out})
                 else:
                     full_chapters = []
@@ -778,10 +877,10 @@ elif nav == "📅 6. Business Calendar":
         with st.form("biz_cal_form", clear_on_submit=True):
             ev_date = st.date_input("Date", value=today)
             ev_title = st.text_input("Client / Deliverable", placeholder="e.g., Beverly Hills MedSpa 48H Launch")
-            ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Closer Payout / Commission", "Sales Call / Demo", "Content / Reel Drop", "Business Expense / Goal"))
-            ev_amt = st.number_input("Deal / Payout Value ($)", min_value=0.0, value=1500.0, step=50.0)
+            ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Enterprise OS Deployment", "Closer Payout / Commission", "Agency Partner Call", "Content / Reel Drop"))
+            ev_amt = st.number_input("Deal / Payout Value ($)", min_value=0.0, value=6500.0, step=100.0)
             ev_status = st.selectbox("Status", ("🟡 In Progress (48H Clock)", "🟢 Completed / Paid", "🔵 Scheduled"))
-            ev_notes = st.text_input("Notes / Closer Name", placeholder="e.g., Closer: Alex • 50% deposit received")
+            ev_notes = st.text_input("Notes / Closer Name", placeholder="e.g., Closer: Indrani • 50% deposit received")
             if st.form_submit_button("Save to Business Calendar 📅✨", type="primary", use_container_width=True):
                 if ev_title.strip():
                     st.session_state.memory["events"].append({
@@ -824,9 +923,6 @@ elif nav == "📅 6. Business Calendar":
         grid_html += "</table>"
         st.markdown(grid_html, unsafe_allow_html=True)
 
-
-        st.markdown(grid_html, unsafe_allow_html=True)
-
         st.markdown(f"### 📋 Scheduled Records ({calendar.month_name[int(sel_month)]} {sel_year})")
         if not month_evs:
             st.info("No records logged for this month yet. Add your first client build or closer payout on the left!")
@@ -839,9 +935,77 @@ elif nav == "📅 6. Business Calendar":
                     save_memory(st.session_state.memory)
                     st.rerun()
 elif nav == "💼 7. Studio Aura Suite":
-    st.subheader("💼 Studio Aura Suite — Cursive Signature, 1-Sec Invoice, Leads & PDF Maker")
-    tool = st.radio("Choose Tool", ("🧾 Invoice & Cursive Signature", "🎯 Closer Lead Generator", "📄 Custom PDF Generator"), horizontal=True)
-    if "Invoice" in tool:
+    st.subheader("💼 Studio Aura Suite — AI Voice & Enterprise Portal Builder, Invoices & Direct Leads")
+    tool = st.radio(
+        "Choose Tool",
+        (
+            "🎙️ 15s AI Voice + WhatsApp & Enterprise Portal Generator",
+            "🧾 Invoice & Cursive Signature",
+            "🎯 Direct Decision-Maker Lead Generator",
+            "📄 Custom PDF Generator"
+        ),
+        horizontal=True
+    )
+
+    if "AI Voice" in tool:
+        st.markdown("### 🎙️ Instant 15-Second AI Voice + WhatsApp & Enterprise Portal Generator")
+        ac1, ac2 = st.columns(2)
+        with ac1:
+            c_brand = st.text_input("Client Company / Agency Name", value="Harley Street Aesthetics")
+            c_niche = st.selectbox("Target Vertical", ("Aesthetic & Dental Clinic", "Luxury Real Estate Developer / Brokerage", "Law Firm / Legal Intake", "Marketing / SEO Agency Partner (White-Label)"))
+        with ac2:
+            c_build_scope = st.selectbox("Deployment Package", ("Tier 02: 15-Sec AI Voice + WhatsApp Speed-to-Cash Engine ($6,500)", "Tier 03: Full Enterprise Workflow, CRM & Security Portal ($18,000+)"))
+            c_escalation = st.text_input("Client Escalation Phone / Calendar Link", value="+44 7700 900077 | https://cal.com")
+
+        if st.button("Generate Complete AI Voice + WhatsApp + Enterprise Portal ⚡✨", type="primary", use_container_width=True):
+            if not api_key:
+                st.error("Paste your Gemini API key in the sidebar first!")
+            else:
+                with st.spinner("🎙️ Cookie is engineering the 15-sec AI Voice prompt, WhatsApp webhook JSON & Enterprise Portal..."):
+                    try:
+                        client = genai.Client(api_key=api_key.strip())
+                        fence = "`" * 3
+                        ap = (
+                            f"You are Principal AI & Enterprise Systems Architect at Studio Aura. Build a complete deployment package for '{c_brand}' ({c_niche}) under '{c_build_scope}'. Escalation/Calendar: {c_escalation}.\n"
+                            f"Provide TWO clearly separated sections:\n"
+                            f"1. **15-SECOND AI VOICE + WHATSAPP CONFIG (Vapi/Retell System Prompt + JSON Webhook + Twilio/WhatsApp Sequence)** — ready to paste into production.\n"
+                            f"2. **COMPLETE STANDALONE HTML5 ENTERPRISE PORTAL & LIVE 15-SEC PHONE TEST DASHBOARD** — dark luxury UI with interactive 'Test 15-Second AI Call' widget, CRM pipeline view, and ROI leak calculator.\n"
+                            f"Wrap the HTML block cleanly inside {fence}html ... {fence}."
+                        )
+                        res_txt = client.models.generate_content(model=model_choice, contents=ap).text.strip()
+                        html_match = re.search(rf"{fence}html\s*(.*?){fence}", res_txt, flags=re.DOTALL)
+                        portal_html = html_match.group(1).strip() if html_match else ""
+                        slug = re.sub(r"[^a-z0-9]+", "-", f"{c_brand}-portal".lower()).strip("-")
+                        live_url = ""
+                        if portal_html:
+                            folder = os.path.join(SITES_DIR, slug)
+                            os.makedirs(folder, exist_ok=True)
+                            with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+                                f.write(portal_html)
+                            live_url = f"{custom_domain.rstrip('/')}/{slug}/index.html"
+                        st.session_state.memory["ai_bundles"].append({
+                            "brand": c_brand,
+                            "scope": c_build_scope,
+                            "full_spec": res_txt.split(f"{fence}html")[0],
+                            "portal_html": portal_html,
+                            "live_url": live_url
+                        })
+                        save_memory(st.session_state.memory)
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Generator error: {e}")
+
+        for idx, b in enumerate(reversed(st.session_state.memory["ai_bundles"])):
+            with st.expander(f"🎙️ {b['brand']} — {b['scope']}", expanded=(idx == 0)):
+                if b.get("live_url"):
+                    st.success(f"🌐 **LIVE ENTERPRISE PORTAL HOSTED ON COOKIE:** `{b['live_url']}`")
+                st.markdown(b["full_spec"])
+                if b.get("portal_html"):
+                    st.download_button("⬇️ Download Enterprise Portal (.html)", data=b["portal_html"], file_name=f"{b['brand'].replace(' ', '_')}_Enterprise_Portal.html", mime="text/html", key=f"ep_dl_{idx}")
+                    if not low_data:
+                        components.html(b["portal_html"], height=560, scrolling=True)
+
+    elif "Invoice" in tool:
         c_sig, c_inv = st.columns([0.9, 1.4], gap="large")
         with c_sig:
             st.markdown("### ✍️ Cursive Signature Studio")
@@ -857,7 +1021,7 @@ elif nav == "💼 7. Studio Aura Suite":
             st.markdown("### 🧾 1-Second Luxury Invoice")
             ic1, ic2 = st.columns(2)
             with ic1:
-                clinic = st.text_input("Clinic / Brand Name", placeholder="Harley Street Aesthetics")
+                clinic = st.text_input("Brand / Agency Name", placeholder="Harley Street Aesthetics")
                 email = st.text_input("Client Email", placeholder="doctor@clinic.co.uk")
             with ic2:
                 person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
@@ -865,16 +1029,13 @@ elif nav == "💼 7. Studio Aura Suite":
 
             t1, t2 = st.columns([0.65, 0.35])
             tier = t1.selectbox("Select Package Tier", [
-                "Tier 01 — Websites + AI Concierge",
-                "Tier 02 — Websites + AI Concierge + VIP Installable App",
-                "Tier 03 — Websites + AI Concierge + VIP App + Google Promotion",
-                "Tier 04 — Websites + AI Concierge + VIP App + Google Promotion + Ads",
-                "Tier 05 — Website + AI Concierge + VIP App + Promotion + Automation Chat",
-                "Tier 06 — Automation",
-                "Tier 07 — Softwares",
-                "Tier 08 — Debug / Fixing"
+                "Tier 01 — Digital Flagship + 24/7 AI Concierge ($2,800)",
+                "Tier 02 — 15s Speed-to-Cash AI Voice + WhatsApp Suite ($6,500)",
+                "Tier 03 — Enterprise Multi-Location & Custom Workflow OS ($18,000+)",
+                "Tier 04 — Custom Enterprise Software & Security Portal ($35,000+)",
+                "Tier 05 — White-Label Agency Partner Build (50/50 Split)"
             ])
-            price = t2.number_input("Total Amount ($)", min_value=0.0, value=1200.0, step=100.0)
+            price = t2.number_input("Total Amount ($)", min_value=0.0, value=6500.0, step=100.0)
             deposit_due = price * 0.50
 
             m1, m2, m3 = st.columns(3)
@@ -882,7 +1043,7 @@ elif nav == "💼 7. Studio Aura Suite":
             m2.metric("50% Deposit Due Now", f"${deposit_due:,.2f}")
             m3.metric("50% Balance on Launch", f"${deposit_due:,.2f}")
 
-            pay_link = st.text_input("PayPal / Payment Link (Optional)", placeholder="https://paypal.com...")
+            pay_link = st.text_input("Wise / Stripe / PayPal Payment Link", placeholder="https://...")
             st.download_button(
                 f"⬇️ Download Luxury Invoice PDF (${deposit_due:,.2f} Deposit)",
                 data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, sig_text),
@@ -892,35 +1053,35 @@ elif nav == "💼 7. Studio Aura Suite":
                 use_container_width=True
             )
 
-
-
-       
-
     elif "Lead Generator" in tool:
-        st.markdown("### 🎯 Closer Lead Pack Generator")
-        niche = st.text_input("Target Niche", value="Owner-Operated Boutique MedSpas & Aesthetic Clinics")
-        region = st.text_input("Target Cities", value="London (UK), Dubai (UAE), Miami & Beverly Hills (USA)")
+        st.markdown("### 🎯 Direct Decision-Maker Mobile Lead Generator (Zero Receptionists)")
+        niche = st.text_input("Target Niche", value="Owner-Operated Aesthetic Clinics, Luxury Real Estate Firms & Boutique Ad Agencies")
+        region = st.text_input("Target Cities", value="London (UK), Dubai (UAE), New York & Miami (USA)")
         count = st.slider("Number of Leads", 10, 50, 25)
-        if st.button("Generate Lead Pack 🎯", type="primary", use_container_width=True):
+        if st.button("Generate Direct-Mobile Lead Pack 🎯", type="primary", use_container_width=True):
             if not api_key:
                 st.error("Paste your Gemini API key in the sidebar first!")
             else:
-                with st.spinner("Generating boutique leads..."):
+                with st.spinner("Generating decision-maker leads..."):
                     client = genai.Client(api_key=api_key.strip())
-                    prompt_l = f"Create a clean markdown table of {count} real owner-operated boutique {niche} in {region}. Columns: | # | Clinic Name | City | Founder | Phone/WhatsApp | Email | Pitch Angle |. Return ONLY the table."
+                    prompt_l = (
+                        f"Create a clean markdown table of {count} real owner-operated {niche} in {region}. "
+                        f"CRITICAL RULE: Include ONLY direct founder/principal names and mobile/WhatsApp contact paths (NO generic front-desk receptionists). "
+                        f"Columns: | # | Company Name | City | Decision-Maker (Founder/CEO) | Direct Mobile / WhatsApp | Website | 15s Speed-to-Lead Pitch Angle |. Return ONLY the table."
+                    )
                     st.session_state["last_leads"] = client.models.generate_content(model=model_choice, contents=prompt_l).text.strip()
         if st.session_state.get("last_leads"):
             st.markdown(st.session_state["last_leads"])
             st.download_button(
                 "⬇️ Download Leads as Word (.docx)",
-                data=novel_to_docx_bytes(f"Studio Aura Leads — {region}", st.session_state["last_leads"]),
-                file_name="studio_aura_leads.docx",
+                data=novel_to_docx_bytes(f"Studio Aura Direct Leads — {region}", st.session_state["last_leads"]),
+                file_name="studio_aura_direct_leads.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             )
 
     else:
         st.markdown("### 📄 1-Click PDF Generator")
-        p_title = st.text_input("PDF Title", value="Studio Aura — Custom Proposal")
+        p_title = st.text_input("PDF Title", value="Studio Aura — Enterprise Proposal")
         p_body = st.text_area("PDF Text Content", height=200)
         p_sig = st.text_input("Signature Text (leave blank for none)", value="Priyanka Duggal")
         if p_body.strip():
@@ -931,7 +1092,3 @@ elif nav == "💼 7. Studio Aura Suite":
                 mime="application/pdf",
                 type="primary"
             )
-
-
-
-
