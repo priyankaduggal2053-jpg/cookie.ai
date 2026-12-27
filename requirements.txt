@@ -3,3 +3,4 @@ google-genai
 playwright
 fpdf2
 python-docx
+Pillow
