@@ -989,7 +989,7 @@ elif nav == "📅 6. Business Calendar":
         horizontal=True
     )
 
-     if "AI Voice" in tool:
+    if "AI Voice" in tool:
         st.markdown("### 🎙️ Self-Contained Live Browser Voice + Built-In Booking Portal Generator ($0/Min)")
         ac1, ac2 = st.columns(2)
         with ac1:
