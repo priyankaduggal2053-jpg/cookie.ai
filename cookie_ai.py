@@ -989,30 +989,31 @@ if nav == "💼 7. Studio Aura Suite":
         horizontal=True
     )
 
-    if "AI Voice" in tool:
-        st.markdown("### 🎙️ Instant 15-Second AI Voice + WhatsApp & Enterprise Portal Generator")
+       if "AI Voice" in tool:
+        st.markdown("### 🎙️ Self-Contained Live Browser Voice + Built-In Booking Portal Generator ($0/Min)")
         ac1, ac2 = st.columns(2)
         with ac1:
             c_brand = st.text_input("Client Company / Agency Name", value="Harley Street Aesthetics")
             c_niche = st.selectbox("Target Vertical", ("Aesthetic & Dental Clinic", "Luxury Real Estate Developer / Brokerage", "Law Firm / Legal Intake", "Marketing / SEO Agency Partner (White-Label)"))
         with ac2:
             c_build_scope = st.selectbox("Deployment Package", ("Tier 02: 15-Sec AI Voice + WhatsApp Speed-to-Cash Engine ($6,500)", "Tier 03: Full Enterprise Workflow, CRM & Security Portal ($18,000+)"))
-            c_escalation = st.text_input("Client Escalation Phone / Calendar Link", value="+44 7700 900077 | https://cal.com")
+            c_escalation = st.text_input("Human Handover Phone / WhatsApp", value="+44 7700 900077")
 
-        if st.button("Generate Complete AI Voice + WhatsApp + Enterprise Portal ⚡✨", type="primary", use_container_width=True):
+        if st.button("Generate Self-Contained Voice + Booking Portal ⚡✨", type="primary", use_container_width=True):
             if not api_key:
                 st.error("Paste your Gemini API key in the sidebar first!")
             else:
-                with st.spinner("🎙️ Cookie is engineering the 15-sec AI Voice prompt, WhatsApp webhook JSON & Enterprise Portal..."):
+                with st.spinner("🎙️ Cookie is building your self-contained live voice & booking portal..."):
                     try:
                         client = genai.Client(api_key=api_key.strip())
                         fence = "`" * 3
                         ap = (
-                            f"You are Principal AI & Enterprise Systems Architect at Studio Aura. Build a complete deployment package for '{c_brand}' ({c_niche}) under '{c_build_scope}'. Escalation/Calendar: {c_escalation}.\n"
-                            f"Provide TWO clearly separated sections:\n"
-                            f"1. **15-SECOND AI VOICE + WHATSAPP CONFIG (Vapi/Retell System Prompt + JSON Webhook + Twilio/WhatsApp Sequence)** — ready to paste into production.\n"
-                            f"2. **COMPLETE STANDALONE HTML5 ENTERPRISE PORTAL & LIVE 15-SEC PHONE TEST DASHBOARD** — dark luxury UI with interactive 'Test 15-Second AI Call' widget, CRM pipeline view, and ROI leak calculator.\n"
-                            f"Wrap the HTML block cleanly inside {fence}html ... {fence}."
+                            f"Build a complete standalone HTML5 dark-luxury Enterprise Portal for '{c_brand}' ({c_niche}) under '{c_build_scope}' (Handover: {c_escalation}).\n"
+                            f"MANDATORY FEATURES INSIDE THE HTML (ZERO EXTERNAL APPS):\n"
+                            f"1. **Built-In Live Browser Voice Concierge:** Uses native Web Speech API (window.speechSynthesis + SpeechRecognition) so when the user clicks 'Speak With AI Concierge Live', it greets them out loud in an executive voice, listens to their microphone response, and answers naturally about {c_brand} services and consultation booking.\n"
+                            f"2. **Interactive 15-Second Lead-to-Cash Simulator:** Lets the user type their name & mobile (+44/+971/+1/+91) and animates the 15-second Voice + WhatsApp + Deposit link dispatch.\n"
+                            f"3. **Built-In Consultation Calendar Modal:** Clicking 'Book Priority Consultation' opens a sleek date/time slot modal right inside the page (zero external links).\n"
+                            f"Return ONLY raw HTML inside {fence}html ... {fence}."
                         )
                         res_txt = client.models.generate_content(model=model_choice, contents=ap).text.strip()
                         html_match = re.search(rf"{fence}html\s*(.*?){fence}", res_txt, flags=re.DOTALL)
@@ -1028,7 +1029,7 @@ if nav == "💼 7. Studio Aura Suite":
                         st.session_state.memory["ai_bundles"].append({
                             "brand": c_brand,
                             "scope": c_build_scope,
-                            "full_spec": res_txt.split(f"{fence}html")[0],
+                            "full_spec": f"Self-contained Web Speech Voice + 15s Speed-to-Cash Portal generated for **{c_brand}**.",
                             "portal_html": portal_html,
                             "live_url": live_url
                         })
@@ -1040,10 +1041,10 @@ if nav == "💼 7. Studio Aura Suite":
         for idx, b in enumerate(reversed(st.session_state.memory["ai_bundles"])):
             with st.expander(f"🎙️ {b['brand']} — {b['scope']}", expanded=(idx == 0)):
                 if b.get("live_url"):
-                    st.success(f"🌐 **LIVE ENTERPRISE PORTAL HOSTED ON COOKIE:** `{b['live_url']}`")
+                    st.success(f"🌐 **LIVE PORTAL HOSTED ON COOKIE:** `{b['live_url']}`")
                 st.markdown(b["full_spec"])
                 if b.get("portal_html"):
-                    st.download_button("⬇️ Download Enterprise Portal (.html)", data=b["portal_html"], file_name=f"{b['brand'].replace(' ', '_')}_Enterprise_Portal.html", mime="text/html", key=f"ep_dl_{idx}")
+                    st.download_button("⬇️ Download Portal (.html)", data=b["portal_html"], file_name=f"{b['brand'].replace(' ', '_')}_Portal.html", mime="text/html", key=f"ep_dl_{idx}")
                     if not low_data:
                         components.html(b["portal_html"], height=560, scrolling=True)
 
