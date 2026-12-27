@@ -165,7 +165,7 @@ def novel_to_docx_bytes(title, content):
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
-DEFAULT_SIG_PATH = os.path.join(os.getcwd(), "priyanka_real_signature.png")
+DEFAULT_SIG_PATH = os.path.join(os.getcwd(), "IMG_6830.jpeg")
 
 def _stamp_real_signature(pdf, sig_img_bytes, sig_text, x=112, y=212):
     raw_sig = sig_img_bytes
@@ -174,8 +174,19 @@ def _stamp_real_signature(pdf, sig_img_bytes, sig_text, x=112, y=212):
             raw_sig = sf.read()
     if raw_sig:
         try:
+            from PIL import Image
+            im = Image.open(io.BytesIO(raw_sig)).convert("RGBA")
+            px = im.getdata()
+            cleaned = [
+                (255, 255, 255, 0) if (r > 135 and g > 135 and abs(r - g) < 25) else (r, g, b, 255)
+                for (r, g, b, a) in px
+            ]
+            im.putdata(cleaned)
+            bbox = im.getbbox()
+            if bbox:
+                im = im.crop(bbox)
             tmp_sig = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-            tmp_sig.write(raw_sig)
+            im.save(tmp_sig.name, "PNG")
             tmp_sig.close()
             pdf.image(tmp_sig.name, x=x, y=y - 5, h=15)
             os.remove(tmp_sig.name)
