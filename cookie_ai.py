@@ -340,7 +340,8 @@ with st.sidebar:
     st.markdown("## ☁️🍪 Cookie Cloud")
     api_key = st.text_input("Google AI Studio API Key", type="password", placeholder="Paste your Gemini API key...")
     groq_api_key = st.text_input("Groq Ultra-Fast Key (Optional • 500+ tok/s)", type="password", placeholder="gsk_... (free at https://groq.com)")
-    model_choice = st.selectbox("Speed Model", ("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"), index=0)
+    model_choice = st.selectbox("Speed Model", ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"), index=0)
+
 
     with st.expander("🌐 Own Domain & Built-In Server"):
         custom_domain = st.text_input("Your Custom Domain / Tunnel URL", value="http://localhost:8505", placeholder="https://yourdomain.com")
