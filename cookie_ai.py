@@ -575,57 +575,27 @@ elif nav == "☕ 2. Own-Server Web & Apps":
     b_info = p2.text_area("Full Menu, Services, Pricing & WhatsApp Details", height=85, value="Direct WhatsApp: +91 98115 30181 | Signature Rocher Shake (₹345), Mountain Mint Mojito (₹295), Chocolate Thunder Shake (₹355), Espresso Caramel Affogato (₹325), Velvet Berry & Rose Fizz (₹315) | Continental Affaire Veg Platter (₹1595), Rosé Penne Pasta (₹375), Mushroom & Caramelised Onion Pizza (₹495), Dark Temptation Brownie Sundae (₹325) | Scan-at-Table QR Ordering (Table 01-16) with 0% Zomato/Swiggy commission.")
     if up2:
         preview_uploaded_media(up2, "🖼️ Brand / Product Reference Popup")
-    if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
-if not api_key:
-st.error("Paste your API key in the sidebar first!")
-else:
-st.info("🎨🍪 Step 1/2: Generating 4 transparent studio product/drink cutouts automatically...")
-try:
-client = genai.Client(api_key=api_key.strip())
-slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
-cutout_b64_list = []
-try:
-from PIL import Image
-plan_p = f"Extract 4 hero drinks or flagship products from: '{b_name} — {b_info}'. Return ONLY a JSON list of 4 short studio photography prompts on a pure solid #FFFFFF white background with floating ingredients/splashes (no text)."
-item_prompts = json.loads(strip_fences(client.models.generate_content(model=model_choice, contents=plan_p).text.strip(), "json"))[:4]
-for idx_img, ip in enumerate(item_prompts):
-img_resp = client.models.generate_images(model="imagen-3.0-generate-002", prompt=f"{ip}, isolated on pure solid #FFFFFF white background, commercial studio product photography, 8k", config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="3:4"))
-if img_resp.generated_images:
-raw_b = img_resp.generated_images.image.image_bytes
-im = Image.open(io.BytesIO(raw_b)).convert("RGBA")
-px = im.getdata()
-im.putdata([(255, 255, 255, 0) if (r > 238 and g > 238 and b > 238) else (r, g, b, 255) for (r, g, b, a) in px])
-buf = io.BytesIO()
-im.save(buf, "PNG")
-cutout_b64_list.append(f"data:image/png;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}")
-except Exception:
-pass
-    st.info("⚡🍪 Step 2/2: Assembling Awwwards 3D swipe & scroll-morph flagship...")
-    img_tokens = " ".join([f"IMG_CUTOUT_{i+1}" for i in range(len(cutout_b64_list))])
-    p = (
-        f"Create an Awwwards-winning, production-ready single-file HTML5+CSS3+JS {b_type} for {b_name} ({b_city}).\n"
-        f"Details & Menu: {b_info}\nTheme: {b_theme}\n{AWWWARDS_ENGINE_SPEC}\n"
-        f"CRITICAL VISUAL & MATH RULES:\n"
-        f"1. NEVER render rectangular photo boxes or borders around centerpiece products/drinks — float borderless PNG cutouts directly over giant screen-spanning backdrop typography.\n"
-        f"2. If IMG_CUTOUT tokens are provided ({img_tokens or 'none'}), use exact src='IMG_CUTOUT_1', src='IMG_CUTOUT_2', etc. for the 4 hero slides.\n"
-        f"3. Ensure all price calculations use strict `Number()` parsing so `Add • ₹295` NEVER shows `NaN`.\n"
-        f"Return ONLY raw HTML5 starting with <!DOCTYPE html>."
-    )
-    contents = [p] + ([types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain")] if up2 else [])
-    html = strip_fences(client.models.generate_content(model=model_choice, contents=contents).text.strip(), "html")
-    for i, b64_uri in enumerate(cutout_b64_list):
-        html = html.replace(f"IMG_CUTOUT_{i+1}", b64_uri)
-
-    folder = os.path.join(SITES_DIR, slug)
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
-        f.write(html)
-    t2_mem["sites"].append({"brand": b_name, "city": b_city, "slug": slug, "html": html, "live_url": f"{custom_domain.rstrip('/')}/{slug}/index.html"})
-    t2_mem["active_site_idx"] = len(t2_mem["sites"]) - 1
-    save_memory(st.session_state.memory)
-    st.rerun()
-except Exception as e:
-    st.error(f"Build error: {e}")
+       if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
+        if not api_key:
+            st.error("Paste your API key in the sidebar first!")
+        else:
+            st.info("☁️🍪 Cookie is engineering your Awwwards 3D swipe & scroll-morph flagship...")
+            try:
+                client = genai.Client(api_key=api_key.strip())
+                slug = re.sub(r"[^a-z0-9]+", "-", b_name.lower()).strip("-") or "cookie-site"
+                p = f"Create an Awwwards-winning, production-ready single-file HTML5+CSS3+JS {b_type} for {b_name} ({b_city}).\nDetails & Menu: {b_info}\nTheme: {b_theme}\n{AWWWARDS_ENGINE_SPEC}\nReturn ONLY raw HTML5 starting with <!DOCTYPE html>."
+                contents = [p] + ([types.Part.from_bytes(data=up2.getvalue(), mime_type=up2.type or "text/plain")] if up2 else [])
+                html = strip_fences(client.models.generate_content(model=model_choice, contents=contents).text.strip(), "html")
+                folder = os.path.join(SITES_DIR, slug)
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+                    f.write(html)
+                t2_mem["sites"].append({"brand": b_name, "city": b_city, "slug": slug, "html": html, "live_url": f"{custom_domain.rstrip('/')}/{slug}/index.html"})
+                t2_mem["active_site_idx"] = len(t2_mem["sites"]) - 1
+                save_memory(st.session_state.memory)
+                st.rerun()
+            except Exception as e:
+                st.error(f"Build error: {e}")
 elif nav == "🩶 3. Free Video & Reel Studio":
     st.subheader("🩶 Viral Reel, Roblox POV & Safe Auto-Publisher Studio (Tab 3 Memory)")
     v_mode = st.radio("Studio Mode", ("🎮 Viral Roblox POV & Cafe 9:16 Reel Factory", "📲 Daily Idea Generator & Safe Auto-Publisher", "✨ Free Kinetic Motion-Graphics Video", "📱 Free 9:16 Website Scroll Reel", "🎬 Veo 2 External API"), horizontal=True)
