@@ -573,9 +573,9 @@ elif nav == "☕ 2. Own-Server Web & Apps":
         with st.popover("📷+"):
             up2 = st.file_uploader("Add brand logo, menu PDF, or product renders", type=["png", "jpg", "jpeg", "webp", "pdf", "txt", "mp4"], key="u2")
     b_info = p2.text_area("Full Menu, Services, Pricing & WhatsApp Details", height=85, value="Direct WhatsApp: +91 98115 30181 | Signature Rocher Shake (₹345), Mountain Mint Mojito (₹295), Chocolate Thunder Shake (₹355), Espresso Caramel Affogato (₹325), Velvet Berry & Rose Fizz (₹315) | Continental Affaire Veg Platter (₹1595), Rosé Penne Pasta (₹375), Mushroom & Caramelised Onion Pizza (₹495), Dark Temptation Brownie Sundae (₹325) | Scan-at-Table QR Ordering (Table 01-16) with 0% Zomato/Swiggy commission.")
-    if up2:
+       if up2:
         preview_uploaded_media(up2, "🖼️ Brand / Product Reference Popup")
-       if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
+    if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
         if not api_key:
             st.error("Paste your API key in the sidebar first!")
         else:
@@ -596,6 +596,7 @@ elif nav == "☕ 2. Own-Server Web & Apps":
                 st.rerun()
             except Exception as e:
                 st.error(f"Build error: {e}")
+
 elif nav == "🩶 3. Free Video & Reel Studio":
     st.subheader("🩶 Viral Reel, Roblox POV & Safe Auto-Publisher Studio (Tab 3 Memory)")
     v_mode = st.radio("Studio Mode", ("🎮 Viral Roblox POV & Cafe 9:16 Reel Factory", "📲 Daily Idea Generator & Safe Auto-Publisher", "✨ Free Kinetic Motion-Graphics Video", "📱 Free 9:16 Website Scroll Reel", "🎬 Veo 2 External API"), horizontal=True)
