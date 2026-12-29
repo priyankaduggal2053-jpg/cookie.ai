@@ -576,7 +576,7 @@ elif nav == "☕ 2. Own-Server Web & Apps":
     if up2:
         preview_uploaded_media(up2, "🖼️ Brand / Product Reference Popup")
     if p3.button("Build & Host Live ✨", type="primary", use_container_width=True):
-    if not api_key:
+if not api_key:
 st.error("Paste your API key in the sidebar first!")
 else:
 st.info("🎨🍪 Step 1/2: Generating 4 transparent studio product/drink cutouts automatically...")
