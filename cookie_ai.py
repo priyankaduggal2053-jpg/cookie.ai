@@ -147,32 +147,81 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
     finally:
         if os.path.exists(html_path):
             os.remove(html_path)
-
-def publish_social_safe(platform, caption, media_url, ig_id="", ig_token="", pin_board="", pin_token="", yt_webhook=""):
-    try:
-        if platform == "Instagram Reels" and ig_id and ig_token and media_url.startswith("http"):
-            create_url = f"https://facebook.com{ig_id}/media?media_type=REELS&video_url={urllib.request.quote(media_url)}&caption={urllib.request.quote(caption)}&access_token={ig_token}"
-            req = urllib.request.Request(create_url, method="POST")
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                cid = json.loads(resp.read().decode()).get("id")
-            if cid:
-                pub_url = f"https://facebook.com{ig_id}/media_publish?creation_id={cid}&access_token={ig_token}"
-                urllib.request.urlopen(urllib.request.Request(pub_url, method="POST"), timeout=15)
-                return True, f"Published Reel to Instagram (Container {cid})"
-            return False, "Instagram media container failed (check public MP4 URL & token)."
-        elif platform == "Pinterest Pin" and pin_board and pin_token and media_url.startswith("http"):
-            payload = json.dumps({"board_id": pin_board, "title": caption[:95], "description": caption[:490], "media_source": {"source_type": "image_url", "url": media_url}}).encode("utf-8")
-            req = urllib.request.Request("https://pinterest.com", data=payload, headers={"Authorization": f"Bearer {pin_token}", "Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return True, f"Published Pin to Pinterest ({resp.status})"
-        elif platform == "YouTube Shorts" and yt_webhook.startswith("http"):
-            payload = json.dumps({"platform": "youtube_shorts", "title": caption[:95], "description": caption, "video_url": media_url}).encode("utf-8")
-            req = urllib.request.Request(yt_webhook, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-            urllib.request.urlopen(req, timeout=15)
-            return True, "Dispatched to YouTube Shorts OAuth Bridge!"
-        return False, "Queued in Safe Daily Scheduler (add public HTTPS media URL + API token in Sidebar to push live)."
-    except Exception as e:
-        return False, f"API note: {e}"
+def upload_local_mp4_to_public_url(local_mp4_path):
+"""Uploads a local MP4 rendered by Cookie to Catbox so Meta & Make.com get a direct public HTTPS .mp4 URL."""
+import requests
+with open(local_mp4_path, "rb") as f:
+resp = requests.post(
+"https://catbox.moe/user/api.php",
+data={"reqtype": "fileupload"},
+files={"fileToUpload": (os.path.basename(local_mp4_path), f, "video/mp4")},
+timeout=60,
+)
+resp.raise_for_status()
+url = resp.text.strip()
+if not url.startswith("https://"):
+raise RuntimeError(f"Public MP4 upload failed: {url}")
+return url
+def publish_social_safe(platform, title, caption, media_url, ig_id="", ig_token="", pin_board="", pin_token="", yt_webhook=""):
+import requests
+try:
+if media_url and os.path.exists(media_url):
+media_url = upload_local_mp4_to_public_url(media_url)
+if platform == "Instagram Reels" and ig_id and ig_token and media_url.startswith("http"):
+r1 = requests.post(
+f"https://graph.facebook.com/v21.0/{ig_id}/media",
+data={
+"media_type": "REELS",
+"video_url": media_url,
+"caption": caption,
+"share_to_feed": "true",
+"access_token": ig_token,
+},
+timeout=30,
+)
+r1.raise_for_status()
+cid = r1.json().get("id")
+if cid:
+time.sleep(15)
+r2 = requests.post(
+f"https://graph.facebook.com/v21.0/{ig_id}/media_publish",
+data={"creation_id": cid, "access_token": ig_token},
+timeout=30,
+)
+r2.raise_for_status()
+return True, f"Published Reel to Instagram (Container {cid})"
+return False, "Instagram media container failed (check public MP4 URL & token)."
+elif platform == "Pinterest Pin" and pin_board and pin_token and media_url.startswith("http"):
+resp = requests.post(
+"https://api.pinterest.com/v5/pins",
+json={
+"board_id": pin_board,
+"title": title[:95],
+"description": caption[:490],
+"media_source": {"source_type": "image_url", "url": media_url},
+},
+headers={"Authorization": f"Bearer {pin_token}", "Content-Type": "application/json"},
+timeout=20,
+)
+resp.raise_for_status()
+return True, f"Published Pin to Pinterest ({resp.status_code})"
+elif platform == "YouTube Shorts" and yt_webhook.startswith("http") and media_url.startswith("http"):
+# Matches your exact Make.com mapping: {{1.title}}, {{1.caption}}, and {{1.media_url}}
+resp = requests.post(
+yt_webhook,
+json={
+"platform": "youtube_shorts",
+"title": title[:90],
+"caption": caption,
+"media_url": media_url,
+},
+timeout=30,
+)
+resp.raise_for_status()
+return True, "Uploaded & Dispatched to Official Eggbound YouTube Shorts!"
+return False, "Queued in Safe Daily Scheduler (add MP4 / API token in Sidebar to push live)."
+except Exception as e:
+return False, f"API note: {e}"
 
 def novel_to_docx_bytes(title, content):
     from docx import Document
@@ -646,7 +695,8 @@ elif nav == "🩶 3. Free Video & Reel Studio":
                         items = json.loads(strip_fences(client.models.generate_content(model=model_choice, contents=sp).text.strip(), "json"))
                         for it in items[:posts_per_day]:
                             for plat in platforms_sel:
-                                ok, msg = publish_social_safe(plat, f"{it.get('title', '')}\n\n{it.get('caption_with_hashtags', '')}", public_media, ig_biz_id, ig_access_token, pin_board_id, pin_access_token, yt_webhook_url)
+                               ok, msg = publish_social_safe(plat, it.get('title', 'Post'), f"{it.get('title', '')}\n\n{it.get('caption_with_hashtags', '')}", public_media, ig_biz_id, ig_access_token, pin_board_id, pin_access_token, yt_webhook_url)
+
                                 t3_mem["social_queue"].append({"date": str(datetime.date.today()), "platform": plat, "title": it.get("title", "Post"), "script": it.get("video_script_15s", ""), "caption": it.get("caption_with_hashtags", ""), "status": f"✅ {msg}" if ok else f"🕒 {msg}"})
                         save_memory(st.session_state.memory)
                         st.rerun()
@@ -674,13 +724,40 @@ elif nav == "🩶 3. Free Video & Reel Studio":
                         st.rerun()
                     else:
                         st.error(msg)
-    for v in reversed(t3_mem["videos"]):
-        st.markdown(f"**🎬 {v['prompt']}**")
-        if os.path.exists(v["path"]):
-            st.video(v["path"])
-            with open(v["path"], "rb") as vf:
-                st.download_button("⬇️ Download MP4", data=vf.read(), file_name=os.path.basename(v["path"]), mime="video/mp4", key=f"dl_{v['path']}")
-
+  for idx_v, v in enumerate(reversed(t3_mem["videos"])):
+st.markdown(f"🎬 {v['prompt']}")
+if os.path.exists(v["path"]):
+st.video(v["path"])
+vc1, vc2, vc3 = st.columns(3)
+with open(v["path"], "rb") as vf:
+vc1.download_button(
+"⬇️ Download MP4",
+data=vf.read(),
+file_name=os.path.basename(v["path"]),
+mime="video/mp4",
+key=f"dl_{idx_v}{v['path']}",
+)
+if vc2.button("🚀 Push to YouTube Shorts (Official Eggbound)", key=f"yt{idx_v}{v['path']}", type="primary"):
+with st.spinner("Uploading MP4 publicly & pushing to YouTube Shorts..."):
+ok, msg = publish_social_safe(
+"YouTube Shorts",
+v["prompt"].replace("[Viral POV 9:16] ", ""),
+f"{v['prompt']} #roblox #robloxshorts #officialeggbound",
+v["path"],
+yt_webhook=yt_webhook_url,
+)
+st.success(msg) if ok else st.error(msg)
+if vc3.button("📲 Push to Instagram Reels", key=f"ig{idx_v}_{v['path']}"):
+with st.spinner("Uploading MP4 publicly & pushing to Instagram Reels..."):
+ok, msg = publish_social_safe(
+"Instagram Reels",
+v["prompt"],
+f"{v['prompt']} #roblox #robloxreels #officialeggbound",
+v["path"],
+ig_id=ig_biz_id,
+ig_token=ig_access_token,
+)
+st.success(msg) if ok else st.error(msg)
 elif nav == "💜 4. Roblox & Code Lab":
     st.subheader("💜 Royal Lavender Lab — AAA 3D Mobile/PC Game Engine, Roblox .rbxmx & ₹50L SaaS (Tab 4 Memory)")
     lc1, lc2 = st.columns([0.65, 0.35])
