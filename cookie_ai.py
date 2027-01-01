@@ -898,22 +898,20 @@ elif nav == "📅 6. Business Calendar":
         scene_seed = abs(hash(f"{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}")) % 99999
         scene_img_url = f"https://pollinations.ai{scene_prompt}?width=1024&height=576&nologo=true&seed={scene_seed}"
 
-
         three_house_html = f"""
         <!DOCTYPE html><html><head><style>
         *{{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}}
-        body{{background:#1f1419;height:390px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
-        img.scene{{width:100%;height:100%;object-fit:cover;transition:transform 0.6s ease;animation:breathe 6s ease-in-out infinite}}
-        @keyframes breathe{{0%,100%{{transform:scale(1)}}50%{{transform:scale(1.025)}}}}
-        #hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.78);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5)}}
-        #pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.85);backdrop-filter:blur(10px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap}}
+        body{{background:#24161d;height:390px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
+        #hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.82);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);z-index:10}}
+        #pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.88);backdrop-filter:blur(10px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap;z-index:10}}
         .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.1);color:#fbcfe8}}
         .pill.active{{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}}
-        </style></head><body>
-        <img class="scene" src="{scene_img_url}" alt="Pihu's 3D Place"/>
+        </style>
+        <script src="https://unpkg.com"></script>
+        </head><body>
         <div id="hud">
           <div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div>
-          <div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:38]}</div>
+          <div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:36]} • Drag to rotate</div>
         </div>
         <div id="pills">
           <span class="pill active">🏠 {room_view.split()[0]}</span>
@@ -922,8 +920,101 @@ elif nav == "📅 6. Business Calendar":
           <span class="pill">💧 {house['water']}/8</span>
           <span class="pill">💻 {house['focus']}m</span>
         </div>
-        </body></html>"""
+        <script>
+        const scene=new THREE.Scene();scene.background=new THREE.Color(0x24161d);
+        const camera=new THREE.PerspectiveCamera(35,window.innerWidth/window.innerHeight,0.1,100);
+        const rv="{room_view}";
+        if(rv.includes("Closet"))camera.position.set(5,5,5);
+        else if(rv.includes("Porsche"))camera.position.set(8.5,4.5,9.5);
+        else if(rv.includes("Desk"))camera.position.set(5.5,5.5,4.5);
+        else camera.position.set(11.5,9.5,11.5);
+        camera.lookAt(0,1.1,0);
+
+        const renderer=new THREE.WebGLRenderer({{antialias:true}});
+        renderer.setSize(window.innerWidth,window.innerHeight);
+        renderer.shadowMap.enabled=true;
+        renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffd6e7,0.85));
+        const warm=new THREE.PointLight(0xffb4d2,1.5,30);warm.position.set(2,7,2);warm.castShadow=true;scene.add(warm);
+        const sun=new THREE.DirectionalLight(0xfff0f5,0.85);sun.position.set(-6,10,6);sun.castShadow=true;scene.add(sun);
+
+        const room=new THREE.Group();scene.add(room);
+        // Warm Hardwood Floor & Garage Concrete Pad
+        const floor=new THREE.Mesh(new THREE.BoxGeometry(7.6,0.3,7.6),new THREE.MeshStandardMaterial({{color:0x8c583a,roughness:0.5}}));
+        floor.receiveShadow=true;room.add(floor);
+        // Pastel Walls
+        const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.65}});
+        const wBack=new THREE.Mesh(new THREE.BoxGeometry(7.6,4.2,0.25),wallMat);wBack.position.set(0,2.1,-3.68);wBack.receiveShadow=true;room.add(wBack);
+        const wLeft=new THREE.Mesh(new THREE.BoxGeometry(0.25,4.2,7.6),wallMat);wLeft.position.set(-3.68,2.1,0);wLeft.receiveShadow=true;room.add(wLeft);
+        // Fairy Lights
+        for(let i=-3.2;i<=3.2;i+=0.55){{
+          const b=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,10),new THREE.MeshBasicMaterial({{color:0xfff3b0}}));
+          b.position.set(i,3.85,-3.5);room.add(b);
+        }}
+        // Fluffy Pastel Rug
+        const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,0.05,36),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.9}}));
+        rug.position.set(-0.3,0.18,0.3);rug.receiveShadow=true;room.add(rug);
+        // Plush Bed + Pillows
+        const bed=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.55,1.7),new THREE.MeshStandardMaterial({{color:0xffffff}}));bed.position.set(-2.1,0.42,-2.4);bed.castShadow=true;room.add(bed);
+        const duvet=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.58,1.74),new THREE.MeshStandardMaterial({{color:0xf472b6}}));duvet.position.set(-1.75,0.44,-2.4);room.add(duvet);
+        const pillow=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.22,1.1),new THREE.MeshStandardMaterial({{color:0xffe4e6}}));pillow.position.set(-2.9,0.75,-2.4);room.add(pillow);
+        // Vanity Desk + Glowing Pink MacBook
+        const desk=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.12,0.95),new THREE.MeshStandardMaterial({{color:0xfef3c7}}));desk.position.set(1.6,1.05,-2.8);desk.castShadow=true;room.add(desk);
+        const mac=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.42,0.05),new THREE.MeshStandardMaterial({{color:0xf472b6,emissive:0x831843,emissiveIntensity:0.4}}));mac.position.set(1.6,1.32,-2.8);room.add(mac);
+
+        // Detailed 3D Girl Character (Pihu) in Pastel Pink Outfit
+        const girl=new THREE.Group();
+        const skinMat=new THREE.MeshStandardMaterial({{color:0xffdbac,roughness:0.4}});
+        const dressMat=new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.35}});
+        const hairMat=new THREE.MeshStandardMaterial({{color:0x23120b,roughness:0.5}});
+        const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.22,0.5,16),dressMat);torso.position.y=0.95;torso.castShadow=true;girl.add(torso);
+        const skirt=new THREE.Mesh(new THREE.ConeGeometry(0.42,0.55,20),dressMat);skirt.position.y=0.58;skirt.castShadow=true;girl.add(skirt);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(0.25,24,24),skinMat);head.position.y=1.42;head.castShadow=true;girl.add(head);
+        const hairBack=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.32,0.75,20),hairMat);hairBack.position.set(0,1.18,-0.08);girl.add(hairBack);
+        const hairTop=new THREE.Mesh(new THREE.SphereGeometry(0.27,24,24),hairMat);hairTop.position.set(0,1.46,-0.03);girl.add(hairTop);
+        [-0.08,0.08].forEach(ex=>{{const eye=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8),new THREE.MeshBasicMaterial({{color:0x111827}}));eye.position.set(ex,1.43,0.23);girl.add(eye);}});
+        [-0.24,0.24].forEach(ax=>{{const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.45,10),skinMat);arm.position.set(ax,0.95,0);arm.rotation.z=ax>0?-0.2:0.2;girl.add(arm);}});
+
+        const act="{action_state}";
+        if(act.includes("Sleeping")){{girl.position.set(-2.0,0.85,-2.4);girl.rotation.z=Math.PI/2;girl.rotation.y=Math.PI/2;}}
+        else if(act.includes("desk")){{girl.position.set(1.6,0.15,-2.1);girl.rotation.y=Math.PI;}}
+        else if(act.includes("Porsche")){{girl.position.set(0.6,0.15,2.2);girl.rotation.y=0.5;}}
+        else{{girl.position.set(-0.3,0.15,0.3);}}
+        room.add(girl);
+
+        // Sculpted 3D Pastel Pink Porsche GT3 RS
+        if({str(porsche_parked).lower()}){{
+          const car=new THREE.Group();car.position.set(1.85,0.22,1.85);car.rotation.y=-0.45;
+          const pMat=new THREE.MeshStandardMaterial({{color:0xf9a8d4,metalness:0.55,roughness:0.18}});
+          const chassis=new THREE.Mesh(new THREE.BoxGeometry(2.65,0.46,1.22),pMat);chassis.position.y=0.34;chassis.castShadow=true;car.add(chassis);
+          const nose=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.61,0.42,20),pMat);nose.rotation.z=Math.PI/2;nose.position.set(1.25,0.32,0);car.add(nose);
+          const cabin=new THREE.Mesh(new THREE.SphereGeometry(0.68,20,16),new THREE.MeshStandardMaterial({{color:0x1e1b4b,metalness:0.85,roughness:0.08}}));cabin.scale.set(1.25,0.58,0.82);cabin.position.set(-0.1,0.62,0);car.add(cabin);
+          const wing=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.06,1.28),pMat);wing.position.set(-1.22,0.84,0);car.add(wing);
+          [-0.4,0.4].forEach(wz=>{{const strut=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.28,0.06),new THREE.MeshStandardMaterial({{color:0x111827}}));strut.position.set(-1.18,0.68,wz);car.add(strut);}});
+          [[-0.82,0.22,0.6],[0.82,0.22,0.6],[-0.82,0.22,-0.6],[0.82,0.22,-0.6]].forEach(w=>{{
+            const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.18,22),new THREE.MeshStandardMaterial({{color:0x111827,roughness:0.4}}));
+            wh.rotation.x=Math.PI/2;wh.position.set(...w);car.add(wh);
+            const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.19,16),new THREE.MeshStandardMaterial({{color:0xfbcfe8,metalness:0.8}}));
+            rim.rotation.x=Math.PI/2;rim.position.set(...w);car.add(rim);
+          }});
+          room.add(car);
+        }}
+
+        let drag=false,px=0;
+        window.onpointerdown=e=>{{drag=true;px=e.clientX}};
+        window.onpointerup=()=>drag=false;
+        window.onpointermove=e=>{{if(drag){{room.rotation.y+=(e.clientX-px)*0.01;px=e.clientX}}}};
+        function animate(){{
+          requestAnimationFrame(animate);
+          if(!act.includes("Sleeping"))girl.position.y=0.15+Math.abs(Math.sin(Date.now()*0.004))*0.05;
+          renderer.render(scene,camera);
+        }}
+        animate();
+        </script></body></html>"""
         components.html(three_house_html, height=395, scrolling=False)
+
 
 
 if nav == "💼 7. Studio Aura Suite":
