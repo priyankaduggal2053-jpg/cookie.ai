@@ -147,82 +147,43 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
     finally:
         if os.path.exists(html_path):
             os.remove(html_path)
-def upload_local_mp4_to_public_url(local_mp4_path):
-    """Uploads a local MP4 rendered by Cookie to Catbox so Meta & Make.com get a direct public HTTPS .mp4 URL."""
-import requests
-with open(local_mp4_path, "rb") as f:
-      resp = requests.post(
-"https://catbox.moe/user/api.php",
-data={"reqtype": "fileupload"},
-files={"fileToUpload": (os.path.basename(local_mp4_path), f, "video/mp4")},
-timeout=60,
-)
-resp.raise_for_status()
-url = resp.text.strip()
-if not url.startswith("https://"):
-    raise RuntimeError(f"Public MP4 upload failed: {url}")
-return url
-def publish_social_safe(platform, title, caption, media_url, ig_id="", ig_token="", pin_board="", pin_token="", yt_webhook=""):
-import requests
-try:
-if media_url and os.path.exists(media_url):
-media_url = upload_local_mp4_to_public_url(media_url)
-if platform == "Instagram Reels" and ig_id and ig_token and media_url.startswith("http"):
-r1 = requests.post(
-f"https://graph.facebook.com/v21.0/{ig_id}/media",
-data={
-"media_type": "REELS",
-"video_url": media_url,
-"caption": caption,
-"share_to_feed": "true",
-"access_token": ig_token,
-},
-timeout=30,
-)
-r1.raise_for_status()
-cid = r1.json().get("id")
-if cid:
-time.sleep(15)
-r2 = requests.post(
-f"https://graph.facebook.com/v21.0/{ig_id}/media_publish",
-data={"creation_id": cid, "access_token": ig_token},
-timeout=30,
-)
-r2.raise_for_status()
-return True, f"Published Reel to Instagram (Container {cid})"
-return False, "Instagram media container failed (check public MP4 URL & token)."
-elif platform == "Pinterest Pin" and pin_board and pin_token and media_url.startswith("http"):
-resp = requests.post(
-"https://api.pinterest.com/v5/pins",
-json={
-"board_id": pin_board,
-"title": title[:95],
-"description": caption[:490],
-"media_source": {"source_type": "image_url", "url": media_url},
-},
-headers={"Authorization": f"Bearer {pin_token}", "Content-Type": "application/json"},
-timeout=20,
-)
-resp.raise_for_status()
-return True, f"Published Pin to Pinterest ({resp.status_code})"
-elif platform == "YouTube Shorts" and yt_webhook.startswith("http") and media_url.startswith("http"):
-# Matches your exact Make.com mapping: {{1.title}}, {{1.caption}}, and {{1.media_url}}
-resp = requests.post(
-yt_webhook,
-json={
-"platform": "youtube_shorts",
-"title": title[:90],
-"caption": caption,
-"media_url": media_url,
-},
-timeout=30,
-)
-resp.raise_for_status()
-return True, "Uploaded & Dispatched to Official Eggbound YouTube Shorts!"
-return False, "Queued in Safe Daily Scheduler (add MP4 / API token in Sidebar to push live)."
-except Exception as e:
-return False, f"API note: {e}"
 
+def upload_local_mp4_to_public_url(local_mp4_path):
+    import requests
+    with open(local_mp4_path, "rb") as f:
+        resp = requests.post("https://catbox.moe", data={"reqtype": "fileupload"}, files={"fileToUpload": (os.path.basename(local_mp4_path), f, "video/mp4")}, timeout=60)
+    resp.raise_for_status()
+    url = resp.text.strip()
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Public MP4 upload failed: {url}")
+    return url
+
+def publish_social_safe(platform, title, caption, media_url, ig_id="", ig_token="", pin_board="", pin_token="", yt_webhook=""):
+    import requests
+    try:
+        if media_url and os.path.exists(media_url):
+            media_url = upload_local_mp4_to_public_url(media_url)
+        if platform == "Instagram Reels" and ig_id and ig_token and media_url.startswith("http"):
+            r1 = requests.post(f"https://facebook.com{ig_id}/media", data={"media_type": "REELS", "video_url": media_url, "caption": caption, "share_to_feed": "true", "access_token": ig_token}, timeout=30)
+            r1.raise_for_status()
+            cid = r1.json().get("id")
+            if not cid:
+                return False, "Instagram media container failed (check public MP4 URL & token)."
+            time.sleep(15)
+            r2 = requests.post(f"https://facebook.com{ig_id}/media_publish", data={"creation_id": cid, "access_token": ig_token}, timeout=30)
+            r2.raise_for_status()
+            return True, f"Published Reel to Instagram (Container {cid})"
+        elif platform == "Pinterest Pin" and pin_board and pin_token and media_url.startswith("http"):
+            resp = requests.post("https://pinterest.com", json={"board_id": pin_board, "title": title[:95], "description": caption[:490], "media_source": {"source_type": "image_url", "url": media_url}}, headers={"Authorization": f"Bearer {pin_token}", "Content-Type": "application/json"}, timeout=20)
+            resp.raise_for_status()
+            return True, f"Published Pin to Pinterest ({resp.status_code})"
+        elif platform == "YouTube Shorts" and yt_webhook.startswith("http") and media_url.startswith("http"):
+            resp = requests.post(yt_webhook, json={"platform": "youtube_shorts", "title": title[:90], "caption": caption, "media_url": media_url}, timeout=30)
+            resp.raise_for_status()
+            return True, "Uploaded & Dispatched to Official Eggbound YouTube Shorts!"
+        return False, "Queued in Safe Daily Scheduler (add MP4 / API token in Sidebar to push live)."
+    except Exception as e:
+        return False, f"API note: {e}"
 def novel_to_docx_bytes(title, content):
     from docx import Document
     from docx.shared import Pt
