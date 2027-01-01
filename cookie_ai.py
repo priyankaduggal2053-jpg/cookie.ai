@@ -857,8 +857,7 @@ elif nav == "🎨 5. Coloring Books & Novels":
             else:
                 st.download_button("⬇️ Download Novel (.docx)", data=novel_to_docx_bytes(bk["title"], bk["content"]), file_name=f"novel_{idx}.docx", mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document", key=f"nv_{idx}")
                 st.markdown(bk["content"][:5000])
-
-   elif nav == "📅 6. Business Calendar":
+elif nav == "📅 6. Business Calendar":
     st.subheader("🌸 Pihu's 3D Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar")
     house = t6_mem.setdefault("house", {"tab": "Today", "wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
     hc1, hc2 = st.columns([0.62, 0.38])
