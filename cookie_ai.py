@@ -898,6 +898,7 @@ elif nav == "📅 6. Business Calendar":
         scene_seed = abs(hash(f"{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}")) % 99999
         scene_img_url = f"https://pollinations.ai{scene_prompt}?width=1024&height=576&nologo=true&seed={scene_seed}"
 
+
         three_house_html = f"""
         <!DOCTYPE html><html><head><style>
         *{{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}}
