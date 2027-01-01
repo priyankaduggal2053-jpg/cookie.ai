@@ -857,9 +857,10 @@ elif nav == "🎨 5. Coloring Books & Novels":
             else:
                 st.download_button("⬇️ Download Novel (.docx)", data=novel_to_docx_bytes(bk["title"], bk["content"]), file_name=f"novel_{idx}.docx", mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document", key=f"nv_{idx}")
                 st.markdown(bk["content"][:5000])
-elif nav == "📅 6. Business Calendar":
-    st.subheader("🌸 Pihu's 3D Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar")
-    house = t6_mem.setdefault("house", {"tab": "Today", "wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
+
+      elif nav == "📅 6. Business Calendar":
+    st.subheader("🌸 Pihu's Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar (Tab 6 Memory)")
+    house = t6_mem.setdefault("house", {"wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
     hc1, hc2 = st.columns([0.62, 0.38])
     with hc1:
         rt1, rt2, rt3, rt4 = st.columns(4)
@@ -872,45 +873,69 @@ elif nav == "📅 6. Business Calendar":
         house["porsche"] = porsche_parked
         save_memory(st.session_state.memory)
 
-        cam_pos = "11, 10, 11" if "Today" in room_view else ("4, 5, 5" if "Closet" in room_view else ("8, 4.5, 9" if "Porsche" in room_view else "5, 6, 4"))
         three_house_html = f"""
-        <!DOCTYPE html><html><head><style>body{{margin:0;overflow:hidden;background:#23171d;border-radius:24px;font-family:sans-serif}}#hud{{position:absolute;top:14px;left:16px;background:rgba(25,16,22,0.78);backdrop-filter:blur(8px);padding:8px 14px;border-radius:14px;color:#fff;border:1px solid rgba(244,114,182,0.4)}}</style>
-        <script src="https://cloudflare.com"></script></head><body>
-        <div id="hud"><div style="font-weight:900;font-size:14px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • Drag to rotate 3D room</div></div>
+        <!DOCTYPE html><html><head><style>
+        *{{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}}
+        body{{background:radial-gradient(circle at 50% 35%, #3d2832 0%, #1c1217 100%);height:360px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
+        #hud{{position:absolute;top:14px;left:16px;background:rgba(28,18,23,0.82);backdrop-filter:blur(10px);padding:8px 14px;border-radius:16px;border:1px solid rgba(244,114,182,0.45);z-index:10}}
+        #pills{{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(28,18,23,0.88);padding:6px 12px;border-radius:99px;border:1px solid rgba(244,114,182,0.4);z-index:10;font-size:11px;font-weight:700}}
+        .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.08);color:#fbcfe8}}
+        .pill.active{{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}}
+        canvas{{width:100%;height:100%;display:block}}
+        </style></head><body>
+        <div id="hud"><div style="font-weight:900;font-size:14px;color:#fff;">Pihu's Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {room_view}</div></div>
+        <div id="pills"><span class="pill active">🏠 Today</span><span class="pill">👗 Closet</span><span class="pill">🏎️ GT3 RS</span><span class="pill">💧 {house['water']}/8</span><span class="pill">💻 {house['focus']}m</span></div>
+        <canvas id="c" width="760" height="360"></canvas>
         <script>
-        const scene=new THREE.Scene();scene.background=new THREE.Color(0x23171d);
-        const camera=new THREE.PerspectiveCamera(36,window.innerWidth/window.innerHeight,0.1,100);
-        camera.position.set({cam_pos});camera.lookAt(0,1.2,0);
-        const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
-        scene.add(new THREE.AmbientLight(0xffd6e7,0.75));
-        const warm=new THREE.PointLight(0xffb4d2,1.6,25);warm.position.set(2,6,2);warm.castShadow=true;scene.add(warm);
-        const rim=new THREE.DirectionalLight(0xfff0f5,0.8);rim.position.set(-6,9,5);scene.add(rim);
-        const room=new THREE.Group();scene.add(room);
-        const floor=new THREE.Mesh(new THREE.BoxGeometry(7,0.3,7),new THREE.MeshStandardMaterial({{color:0x8c583a,roughness:0.55}}));floor.receiveShadow=true;room.add(floor);
-        const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.7}});
-        const w1=new THREE.Mesh(new THREE.BoxGeometry(7,4.2,0.25),wallMat);w1.position.set(0,2.1,-3.38);w1.receiveShadow=true;room.add(w1);
-        const w2=new THREE.Mesh(new THREE.BoxGeometry(0.25,4.2,7),wallMat);w2.position.set(-3.38,2.1,0);w2.receiveShadow=true;room.add(w2);
-        const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,0.05,32),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.9}}));rug.position.set(-0.3,0.18,0.2);room.add(rug);
-        const bed=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.55,1.6),new THREE.MeshStandardMaterial({{color:0xffffff}}));bed.position.set(-1.9,0.42,-2.2);bed.castShadow=true;room.add(bed);
-        const blanket=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.58,1.64),new THREE.MeshStandardMaterial({{color:0xf472b6}}));blanket.position.set(-1.55,0.43,-2.2);room.add(blanket);
-        const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,0.9),new THREE.MeshStandardMaterial({{color:0xfef3c7}}));desk.position.set(1.5,1.05,-2.6);desk.castShadow=true;room.add(desk);
-        for(let i=-2.8;i<=2.8;i+=0.55){{const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),new THREE.MeshBasicMaterial({{color:0xfff3b0}}));bulb.position.set(i,3.85,-3.2);room.add(bulb);}}
-        const girl=new THREE.Group();girl.position.set(-0.3,0.2,0.2);
-        const dress=new THREE.Mesh(new THREE.ConeGeometry(0.38,0.95,20),new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.4}}));dress.position.y=0.75;dress.castShadow=true;girl.add(dress);
-        const head=new THREE.Mesh(new THREE.SphereGeometry(0.26,20,20),new THREE.MeshStandardMaterial({{color:0xfde68a}}));head.position.y=1.45;girl.add(head);
-        const hair=new THREE.Mesh(new THREE.SphereGeometry(0.29,20,20),new THREE.MeshStandardMaterial({{color:0x2b140e}}));hair.position.set(0,1.5,-0.04);girl.add(hair);
-        room.add(girl);
-        if({str(porsche_parked).lower()}){{
-          const car=new THREE.Group();car.position.set(1.7,0.32,1.6);car.rotation.y=-0.45;
-          const pMat=new THREE.MeshStandardMaterial({{color:0xf9a8d4,metalness:0.45,roughness:0.2}});
-          const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.48,1.15),pMat);body.position.y=0.35;body.castShadow=true;car.add(body);
-          const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.42,0.96),new THREE.MeshStandardMaterial({{color:0x1e1b4b,metalness:0.8,roughness:0.1}}));cabin.position.set(-0.1,0.72,0);car.add(cabin);
-          const wing=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.06,1.18),pMat);wing.position.set(-1.15,0.82,0);car.add(wing);
-          [[-0.78,0.22,0.56],[0.78,0.22,0.56],[-0.78,0.22,-0.56],[0.78,0.22,-0.56]].forEach(w=>{{const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.16,18),new THREE.MeshStandardMaterial({{color:0x111827}}));wh.rotation.x=Math.PI/2;wh.position.set(...w);car.add(wh);}});
-          room.add(car);
+        const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+        const wallCol="{house['wall']}",outfitCol="{house['outfit']}",hasCar={str(porsche_parked).lower()};
+        let t=0;
+        function drawIsoBox(x,y,w,d,h,cTop,cLeft,cRight){{
+          ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y-w*0.5-h);ctx.lineTo(x+w-d,y-w*0.5-d*0.5-h);ctx.lineTo(x-d,y-d*0.5-h);ctx.closePath();ctx.fillStyle=cTop;ctx.fill();
+          ctx.beginPath();ctx.moveTo(x-d,y-d*0.5-h);ctx.lineTo(x,y-h);ctx.lineTo(x,y);ctx.lineTo(x-d,y-d*0.5);ctx.closePath();ctx.fillStyle=cLeft;ctx.fill();
+          ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y-w*0.5-h);ctx.lineTo(x+w,y-w*0.5);ctx.lineTo(x,y);ctx.closePath();ctx.fillStyle=cRight;ctx.fill();
         }}
-        let drag=false,px=0;window.onpointerdown=e=>{{drag=true;px=e.clientX}};window.onpointerup=()=>drag=false;window.onpointermove=e=>{{if(drag){{room.rotation.y+=(e.clientX-px)*0.01;px=e.clientX}}}};
-        function anim(){{requestAnimationFrame(anim);girl.position.y=0.2+Math.abs(Math.sin(Date.now()*0.004))*0.06;renderer.render(scene,camera);}}anim();
+        function render(){{
+          t+=0.04;ctx.clearRect(0,0,760,360);
+          const g=ctx.createRadialGradient(340,180,20,340,180,290);g.addColorStop(0,'rgba(244,114,182,0.28)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,760,360);
+          drawIsoBox(330,275,185,175,14,'#9c6644','#7f5539','#6b4423');
+          drawIsoBox(162,191,12,175,135,wallCol,'#f472b6',wallCol);
+          drawIsoBox(330,107,185,12,135,wallCol,wallCol,'#f9a8d4');
+          for(let i=0;i<11;i++){{
+            const lx=172+i*15.5,ly=66-i*7.5+Math.sin(i)*3;
+            ctx.beginPath();ctx.arc(lx,ly,3.5,0,Math.PI*2);ctx.fillStyle=i%2===0?'#fef08a':'#fbcfe8';ctx.fill();
+            ctx.beginPath();ctx.arc(lx,ly,8,0,Math.PI*2);ctx.fillStyle='rgba(254,240,138,0.25)';ctx.fill();
+          }}
+          drawIsoBox(255,180,75,55,22,'#fff','#f3e8ff','#e9d5ff');
+          drawIsoBox(272,188,52,55,24,'#f472b6','#db2777','#be185d');
+          drawIsoBox(242,168,22,42,14,'#fff','#fce7f3','#fbcfe8');
+          drawIsoBox(415,175,58,34,32,'#fef3c7','#fde68a','#f59e0b');
+          drawIsoBox(425,143,32,8,22,'#1e1b4b','#312e81','#f472b6');
+          ctx.save();ctx.translate(335,212);ctx.scale(1,0.52);ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fillStyle='rgba(251,207,232,0.85)';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#f472b6';ctx.stroke();ctx.restore();
+          const py=196+Math.sin(t)*2.5;
+          ctx.beginPath();ctx.ellipse(335,212,16,8,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,0.2)';ctx.fill();
+          ctx.beginPath();ctx.moveTo(323,py);ctx.lineTo(347,py);ctx.lineTo(342,py-28);ctx.lineTo(328,py-28);ctx.closePath();ctx.fillStyle=outfitCol;ctx.fill();
+          ctx.beginPath();ctx.arc(335,py-39,12,0,Math.PI*2);ctx.fillStyle='#fde68a';ctx.fill();
+          ctx.beginPath();ctx.arc(335,py-42,13,Math.PI,0);ctx.fillStyle='#2b140e';ctx.fill();
+          ctx.fillRect(322,py-42,5,18);ctx.fillRect(343,py-42,5,18);
+          if(hasCar){{
+            ctx.save();ctx.translate(515,235);
+            ctx.beginPath();ctx.ellipse(85,48,88,16,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,0.32)';ctx.fill();
+            ctx.strokeStyle='#be185d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,24);ctx.lineTo(12,8);ctx.moveTo(28,24);ctx.lineTo(25,8);ctx.stroke();
+            ctx.beginPath();ctx.roundRect(4,4,32,6,3);ctx.fillStyle='#f472b6';ctx.fill();
+            const cg=ctx.createLinearGradient(0,0,170,45);cg.addColorStop(0,'#f9a8d4');cg.addColorStop(0.5,'#fbcfe8');cg.addColorStop(1,'#f472b6');
+            ctx.beginPath();ctx.moveTo(10,36);ctx.quadraticCurveTo(18,16,58,14);ctx.quadraticCurveTo(96,2,126,18);ctx.quadraticCurveTo(162,22,172,38);ctx.lineTo(170,46);ctx.lineTo(8,46);ctx.closePath();ctx.fillStyle=cg;ctx.fill();ctx.strokeStyle='#db2777';ctx.lineWidth=2;ctx.stroke();
+            ctx.beginPath();ctx.moveTo(58,15);ctx.quadraticCurveTo(92,5,120,18);ctx.lineTo(54,22);ctx.closePath();ctx.fillStyle='#1e1b4b';ctx.fill();
+            ctx.beginPath();ctx.ellipse(163,31,6,4,0.3,0,Math.PI*2);ctx.fillStyle='#fef08a';ctx.fill();
+            [42,134].forEach(wx=>{{
+              ctx.beginPath();ctx.arc(wx,45,15,0,Math.PI*2);ctx.fillStyle='#111827';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#f472b6';ctx.stroke();
+              ctx.beginPath();ctx.arc(wx,45,6,0,Math.PI*2);ctx.fillStyle='#fbcfe8';ctx.fill();
+            }});
+            ctx.fillStyle='#9d174d';ctx.font='900 9px sans-serif';ctx.fillText('GT3 RS',72,38);
+            ctx.restore();
+          }}
+          requestAnimationFrame(render);
+        }}render();
         </script></body></html>"""
         components.html(three_house_html, height=360, scrolling=False)
 
