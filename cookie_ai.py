@@ -888,7 +888,7 @@ elif nav == "📅 6. Business Calendar":
         if act_c4.button("🏎️ Pose by GT3 RS", use_container_width=True):
             house["action"] = "Standing proudly beside her glossy Pastel Pink Porsche GT3 RS"
             save_memory(st.session_state.memory)
-               action_state = house.get("action", "Chill on Rug")
+        action_state = house.get("action", "Chill on Rug")
         three_house_html = f"""<!DOCTYPE html><html><head><style>
         *{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}
         body{{background:radial-gradient(circle at 42% 35%,#3b2230,#180e13);height:395px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
