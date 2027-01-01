@@ -920,7 +920,7 @@ elif nav == "📅 6. Business Calendar":
         <script>
         (function(){{
           const s=document.createElement('script');
-          s.src='https://jsdelivr.net';
+                    s.src='https://cdn.jsdelivr.'+'net/npm/three@0.128.0/build/three.min.js';
           s.onload=()=>initPihu3D();
           document.head.appendChild(s);
         }})();
@@ -1010,6 +1010,33 @@ elif nav == "📅 6. Business Calendar":
         animate();
         }}
         </script></body></html>"""
+        components.html(three_house_html, height=395, scrolling=False)
+
+    with hc2:
+        st.markdown("### 💧 Cozy Daily Trackers")
+        house["water"] = st.slider("Water Glasses 💧", 0, 8, house.get("water", 4))
+        house["move"] = st.slider("Move (mins) 🩰", 0, 90, house.get("move", 15), step=5)
+        house["focus"] = st.slider("Focus (mins) 💻", 0, 180, house.get("focus", 45), step=15)
+        house["read"] = st.slider("Read (pages) 📖", 0, 50, house.get("read", 10))
+        save_memory(st.session_state.memory)
+
+    today = datetime.date.today()
+    cal_c1, cal_c2 = st.columns([0.4, 0.6])
+    with cal_c1, st.form("biz_cal_form", clear_on_submit=True):
+        ev_date = st.date_input("Date", value=today)
+        ev_title = st.text_input("Client / Deliverable", placeholder="e.g., QUINN East Patel Nagar QR + Reels Launch")
+        ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Enterprise OS Deployment", "Closer Payout / Commission", "Agency Partner Call"))
+        ev_amt = st.number_input("Deal Value ($ or ₹)", min_value=0.0, value=6500.0, step=100.0)
+        ev_notes = st.text_input("Notes / Closer Name")
+        if st.form_submit_button("Save to Business Calendar 📅✨", type="primary", use_container_width=True) and ev_title.strip():
+            t6_mem["events"].append({"id": str(uuid.uuid4())[:8], "date": str(ev_date), "title": ev_title.strip(), "category": ev_cat, "amount": ev_amt, "notes": ev_notes.strip()})
+            save_memory(st.session_state.memory)
+            st.rerun()
+    with cal_c2:
+        for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
+            st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
+
+
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
     tool = st.radio("Choose Tool", ("🔍 Live Meta Ad Library API Lead Filter", "🚀 Daily 10-Pitch Co-Pilot", "🎙️ 15s AI Voice + Enterprise Portal", "🧾 Invoice & Signature", "🎯 Direct Lead Generator"), horizontal=True)
