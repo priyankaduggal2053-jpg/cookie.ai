@@ -148,7 +148,7 @@ def render_html_to_mp4(html_code, out_path, width=720, height=1280, scroll_mode=
         if os.path.exists(html_path):
             os.remove(html_path)
 def upload_local_mp4_to_public_url(local_mp4_path):
-"""Uploads a local MP4 rendered by Cookie to Catbox so Meta & Make.com get a direct public HTTPS .mp4 URL."""
+    """Uploads a local MP4 rendered by Cookie to Catbox so Meta & Make.com get a direct public HTTPS .mp4 URL."""
 import requests
 with open(local_mp4_path, "rb") as f:
 resp = requests.post(
