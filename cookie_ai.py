@@ -889,6 +889,50 @@ elif nav == "📅 6. Business Calendar":
             house["action"] = "Standing proudly beside her glossy Pastel Pink Porsche GT3 RS"
             save_memory(st.session_state.memory)
             st.rerun()
+        action_state = house.get("action", "Chill on Rug")
+        ai_3d_b64 = ""
+        if api_key:
+            cache_key = f"pihu_img_{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}"
+            if cache_key not in st.session_state:
+                try:
+                    gclient = genai.Client(api_key=api_key.strip())
+                    car_txt = "and a separate glass-walled modern garage driveway on the right with a realistic glossy Pastel Pink Porsche 911 GT3 RS sports car with carbon swan-neck rear wing" if porsche_parked else "and a cozy pastel flower patio on the right"
+                    p_img = f"Isometric 3D dollhouse diorama cutaway, warm cozy luxury bedroom with fairy lights, arched window, plush pink bed, vanity desk with MacBook, cute stylized 3D girl with long dark hair in {outfit_pick} {action_state}, {car_txt}, Unreal Engine 5 cozy game art style, warm golden lighting, ultra detailed"
+                    res_img = gclient.models.generate_images(model="imagen-3.0-generate-002", prompt=p_img, config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="16:9"))
+                    st.session_state[cache_key] = base64.b64encode(res_img.generated_images[0].image.image_bytes).decode("utf-8")
+                except Exception:
+                    st.session_state[cache_key] = ""
+            ai_3d_b64 = st.session_state.get(cache_key, "")
+
+        if ai_3d_b64:
+            three_house_html = f"""<!DOCTYPE html><html><head><style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}body{{height:390px;overflow:hidden;border-radius:24px;position:relative;background:#1f1419}}img{{width:100%;height:100%;object-fit:cover}}#hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.78);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);color:#fff}}#pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.85);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;color:#fbcfe8}}</style></head><body><img src="data:image/png;base64,{ai_3d_b64}"/><div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:36]}</div></div><div id="pills"><span>🏠 {room_view.split()[0]}</span><span>•</span><span>🏎️ {'GT3 RS in Driveway' if porsche_parked else 'Patio'}</span><span>•</span><span>💧 {house['water']}/8</span><span>•</span><span>💻 {house['focus']}m</span></div></body></html>"""
+        else:
+            three_house_html = f"""<!DOCTYPE html><html><head><style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}body{{background:radial-gradient(circle at 35% 40%,#3b2430,#1a1015);height:390px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}#hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.82);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5)}}#tip{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(24,14,19,0.88);padding:7px 16px;border-radius:99px;border:1px solid rgba(244,114,182,0.5);font-size:11px;color:#fbcfe8;white-space:nowrap}}</style></head><body><div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">Paste your Gemini API key in the left sidebar for 4K 3D Pixar House + Porsche GT3 RS!</div></div><svg viewBox="0 0 820 390" width="100%" height="390"><defs><linearGradient id="carPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbcfe8"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs><rect x="35" y="65" width="380" height="260" rx="22" fill="{house['wall']}" stroke="#f472b6" stroke-width="3"/><rect x="55" y="85" width="340" height="165" rx="14" fill="#fff1f2"/><rect x="55" y="250" width="340" height="55" rx="8" fill="#9c6644"/><rect x="75" y="165" width="125" height="75" rx="12" fill="#fff" stroke="#f472b6" stroke-width="2"/><rect x="115" y="165" width="85" height="75" rx="12" fill="#f472b6"/><rect x="275" y="175" width="100" height="65" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><rect x="305" y="138" width="42" height="30" rx="5" fill="#1e1b4b" stroke="#ec4899" stroke-width="2"/><circle cx="235" cy="182" r="14" fill="#ffdbac"/><path d="M221 180 Q235 158 249 180 L252 215 L218 215 Z" fill="#23120b"/><path d="M222 196 L248 196 L255 242 L215 242 Z" fill="{house['outfit']}"/><rect x="435" y="110" width="350" height="215" rx="22" fill="rgba(255,255,255,0.06)" stroke="#f472b6" stroke-width="2" stroke-dasharray="6 4"/><text x="455" y="138" fill="#fbcfe8" font-size="12" font-weight="800">GLASS GARAGE &amp; DRIVEWAY</text><rect x="450" y="285" width="320" height="24" rx="8" fill="#374151"/>{'<g transform="translate(475,195)"><path d="M28 52 L22 26 M46 52 L42 26" stroke="#9d174d" stroke-width="4" stroke-linecap="round"/><rect x="8" y="20" width="48" height="8" rx="4" fill="#f472b6"/><path d="M18 68 Q22 44 76 40 Q128 18 182 40 Q236 44 256 64 L254 78 L14 78 Z" fill="url(#carPink)" stroke="#be185d" stroke-width="2.5"/><path d="M84 41 Q130 22 174 41 L80 46 Z" fill="#1e1b4b"/><ellipse cx="242" cy="56" rx="9" ry="6" fill="#fef08a"/><circle cx="64" cy="78" r="22" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="64" cy="78" r="10" fill="#fbcfe8"/><circle cx="204" cy="78" r="22" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="204" cy="78" r="10" fill="#fbcfe8"/><text x="115" y="66" fill="#831843" font-size="11" font-weight="900">GT3 RS</text></g>' if porsche_parked else ''}</svg><div id="tip">Paste Gemini API Key in Sidebar for 4K 3D Diorama • GT3 RS Parked in Separate Glass Garage ✨</div></body></html>"""
+        components.html(three_house_html, height=395, scrolling=False)
+
+    with hc2:
+        st.markdown("### 💧 Cozy Daily Trackers")
+        house["water"] = st.slider("Water Glasses 💧", 0, 8, house.get("water", 4))
+        house["move"] = st.slider("Move (mins) 🩰", 0, 90, house.get("move", 15), step=5)
+        house["focus"] = st.slider("Focus (mins) 💻", 0, 180, house.get("focus", 45), step=15)
+        house["read"] = st.slider("Read (pages) 📖", 0, 50, house.get("read", 10))
+        save_memory(st.session_state.memory)
+
+    today = datetime.date.today()
+    cal_c1, cal_c2 = st.columns([0.4, 0.6])
+    with cal_c1, st.form("biz_cal_form", clear_on_submit=True):
+        ev_date = st.date_input("Date", value=today)
+        ev_title = st.text_input("Client / Deliverable", placeholder="e.g., QUINN East Patel Nagar QR + Reels Launch")
+        ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Enterprise OS Deployment", "Closer Payout / Commission", "Agency Partner Call"))
+        ev_amt = st.number_input("Deal Value ($ or ₹)", min_value=0.0, value=6500.0, step=100.0)
+        ev_notes = st.text_input("Notes / Closer Name")
+        if st.form_submit_button("Save to Business Calendar 📅✨", type="primary", use_container_width=True) and ev_title.strip():
+            t6_mem["events"].append({"id": str(uuid.uuid4())[:8], "date": str(ev_date), "title": ev_title.strip(), "category": ev_cat, "amount": ev_amt, "notes": ev_notes.strip()})
+            save_memory(st.session_state.memory)
+            st.rerun()
+    with cal_c2:
+        for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
+            st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
 
         action_state = house.get("action", "Chill on Rug")
         car_clause = "with a hyper-detailed glossy Pastel Pink Porsche 911 GT3 RS with carbon rear swan-neck wing and black rims parked in the glass-walled attached garage" if porsche_parked else "with a cozy indoor garden patio"
