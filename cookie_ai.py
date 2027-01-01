@@ -821,3 +821,159 @@ elif nav == "💜 4. Roblox & Code Lab":
             else:
                 st.code(item["output"])
                 st.download_button("⬇️ Download Build (.txt)", data=item["output"], file_name=f"cookie_build_{idx}.txt", key=f"pr_{idx}")
+                elif nav == "🎨 5. Coloring Books & Novels":
+    st.subheader("🎨 Mint Matcha Publishing — Amazon KDP 8.5x11 Print PDFs & Word Novels (Tab 5 Memory)")
+    book_mode = st.radio("Creative Format", ("🖍️ KDP Coloring Book PDF (8.5x11 Cover + Single-Sided Bleed Pages)", "📖 KDP Children's Story Book PDF (8.5x11 Full-Bleed Illustrated)", "📚 Full-Length Novel Writer (Up to 40 Chapters • Word .docx)"), horizontal=True)
+    bc1, bc2 = st.columns([0.72, 0.28])
+    book_topic = bc1.text_area("Book Premise & Outline", height=90, value="Enchanted Parisian Tea Shop & Cloud Kittens" if "Coloring" in book_mode else "Title: The Bratva's Vow — Dark mafia romance trilogy, slow burn, possessive anti-hero, fierce heroine")
+    author_name = bc2.text_input("Author Name", value="Priyanka Duggal")
+    page_count = bc2.slider("Pages / Chapters", 2, 40, 4 if "Coloring" in book_mode or "Story" in book_mode else 20)
+    if st.button("Create & Render Full Book ✨📚", type="primary", use_container_width=True):
+        if not api_key:
+            st.error("Paste your Gemini API key in the sidebar first!")
+        else:
+            with st.spinner("📚 Generating Amazon KDP print pages, cover & layout..."):
+                if "Novel" in book_mode:
+                    full_chapters = []
+                    for start_ch in range(1, page_count + 1, 5):
+                        end_ch = min(start_ch + 4, page_count)
+                        prev = full_chapters[-1][-1200:] if full_chapters else "Start of novel."
+                        np = f"Write Chapters {start_ch} to {end_ch} of {page_count} in rich prose (800+ words/ch) for:\n{book_topic}\nContext: {prev}"
+                        full_chapters.append(gemini_generate_safe(api_key, model_choice, np))
+                    t5_mem["books"].append({"title": f"Novel ({page_count} Ch): {book_topic[:40]}", "kind": "novel", "content": "\n\n".join(full_chapters)})
+                else:
+                    kp = f"Create {page_count} illustrated page prompts for '{book_topic}'. Return ONLY raw JSON array of objects with keys 'caption' and 'art_prompt'."
+                    pages_data = json.loads(strip_fences(gemini_generate_safe(api_key, model_choice, kp), "json"))
+                    pdf_bytes = build_kdp_book_pdf(book_topic[:55], author_name, book_mode, pages_data)
+                    t5_mem["books"].append({"title": f"KDP Print PDF: {book_topic[:42]}", "kind": "kdp_pdf", "pdf_b64": base64.b64encode(pdf_bytes).decode("utf-8")})
+                save_memory(st.session_state.memory)
+                st.rerun()
+    for idx, bk in enumerate(reversed(t5_mem["books"])):
+        with st.expander(f"📖 {bk['title']}", expanded=(idx == 0)):
+            if bk["kind"] == "kdp_pdf":
+                pdf_raw = base64.b64decode(bk["pdf_b64"])
+                st.download_button("⬇️ Download Amazon KDP 8.5x11 Print PDF", data=pdf_raw, file_name=f"KDP_Print_{idx}.pdf", mime="application/pdf", type="primary", key=f"kdp_{idx}")
+                components.html(f'<iframe src="data:application/pdf;base64,{bk["pdf_b64"]}" width="100%" height="560" style="border:none;border-radius:14px;"></iframe>', height=570)
+            else:
+                st.download_button("⬇️ Download Novel (.docx)", data=novel_to_docx_bytes(bk["title"], bk["content"]), file_name=f"novel_{idx}.docx", mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document", key=f"nv_{idx}")
+                st.markdown(bk["content"][:5000])
+elif nav == "📅 6. Business Calendar":
+    st.subheader("🌸 Mia's Place Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar (Tab 6 Memory)")
+    house = t6_mem.setdefault("house", {"wall": "#ffe4e6", "outfit": "#f472b6", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
+    hc1, hc2 = st.columns([0.62, 0.38])
+    with hc1:
+        rc_a, rc_b, rc_c = st.columns(3)
+        wall_pick = rc_a.selectbox("Room Wallpaper", ("Blush Pink Cozy", "Lavender Dream", "Vanilla Cream"))
+        outfit_pick = rc_b.selectbox("Pink Outfit Style", ("Pastel Pink Couture Dress", "Cute Pink Hoodie & Skirt", "CEO Pink Blazer Set"))
+        porsche_parked = rc_c.toggle("Pastel Pink Porsche GT3 RS", value=house.get("porsche", True))
+        house["wall"] = "#ffe4e6" if "Blush" in wall_pick else ("#f3e8ff" if "Lavender" in wall_pick else "#fef3c7")
+        house["outfit"] = "#f472b6" if "Couture" in outfit_pick else ("#fb7185" if "Hoodie" in outfit_pick else "#ec4899")
+        house["porsche"] = porsche_parked
+        save_memory(st.session_state.memory)
+
+        porsche_svg = '<g transform="translate(265,205)"><ellipse cx="95" cy="68" rx="88" ry="14" fill="rgba(0,0,0,0.16)"/><path d="M18 52 Q28 24 72 22 L122 22 Q155 24 172 46 L178 56 L12 56 Z" fill="#f9a8d4" stroke="#db2777" stroke-width="2.5"/><path d="M58 25 L116 25 L134 40 L48 40 Z" fill="#1e1b4b"/><path d="M16 32 L16 48 M8 32 L26 32" stroke="#db2777" stroke-width="3.5" stroke-linecap="round"/><circle cx="48" cy="58" r="15" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="142" cy="58" r="15" fill="#111827" stroke="#f472b6" stroke-width="3"/><text x="68" y="51" font-size="9" font-weight="900" fill="#831843">GT3 RS</text></g>' if porsche_parked else ""
+        room_svg = f'''
+        <svg viewBox="0 0 480 310" width="100%" style="background:#2d1f27;border-radius:26px;border:3px solid #f472b6;">
+          <polygon points="240,25 445,125 240,225 35,125" fill="{house['wall']}" stroke="#f472b6" stroke-width="3"/>
+          <polygon points="35,125 240,25 240,120 35,215" fill="#fbcfe8" opacity="0.85"/>
+          <polygon points="240,25 445,125 445,215 240,120" fill="#f9a8d4" opacity="0.65"/>
+          <ellipse cx="185" cy="145" rx="52" ry="26" fill="#fff" stroke="#ec4899" stroke-width="2.5"/>
+          <rect x="85" y="105" width="64" height="42" rx="8" fill="#fff" stroke="#db2777" stroke-width="2"/>
+          <rect x="88" y="108" width="58" height="22" rx="6" fill="#f472b6"/>
+          <circle cx="185" cy="108" r="14" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
+          <path d="M171 106 Q185 86 199 106" fill="#3b1d14"/>
+          <path d="M172 123 L198 123 L204 152 L166 152 Z" fill="{house['outfit']}" stroke="#831843" stroke-width="2"/>
+          <text x="52" y="48" font-size="15" font-weight="900" fill="#fff">Priyanka's Cozy House ✨</text>
+          <text x="52" y="66" font-size="11" font-weight="700" fill="#fbcfe8">{outfit_pick}</text>
+          {porsche_svg}
+        </svg>'''
+        st.markdown(room_svg, unsafe_allow_html=True)
+
+    with hc2:
+        st.markdown("### 💧 Cozy Daily Trackers")
+        house["water"] = st.slider("Water Glasses 💧", 0, 8, house.get("water", 4))
+        house["move"] = st.slider("Move (mins) 🩰", 0, 90, house.get("move", 15), step=5)
+        house["focus"] = st.slider("Focus (mins) 💻", 0, 180, house.get("focus", 45), step=15)
+        house["read"] = st.slider("Read (pages) 📖", 0, 50, house.get("read", 10))
+        save_memory(st.session_state.memory)
+
+    today = datetime.date.today()
+    cal_c1, cal_c2 = st.columns([0.4, 0.6])
+    with cal_c1, st.form("biz_cal_form", clear_on_submit=True):
+        ev_date = st.date_input("Date", value=today)
+        ev_title = st.text_input("Client / Deliverable", placeholder="e.g., QUINN East Patel Nagar QR + Reels Launch")
+        ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Enterprise OS Deployment", "Closer Payout / Commission", "Agency Partner Call"))
+        ev_amt = st.number_input("Deal Value ($ or ₹)", min_value=0.0, value=6500.0, step=100.0)
+        ev_notes = st.text_input("Notes / Closer Name")
+        if st.form_submit_button("Save to Business Calendar 📅✨", type="primary", use_container_width=True) and ev_title.strip():
+            t6_mem["events"].append({"id": str(uuid.uuid4())[:8], "date": str(ev_date), "title": ev_title.strip(), "category": ev_cat, "amount": ev_amt, "notes": ev_notes.strip()})
+            save_memory(st.session_state.memory)
+            st.rerun()
+    with cal_c2:
+        for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
+            st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
+if nav == "💼 7. Studio Aura Suite":
+    st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
+    tool = st.radio("Choose Tool", ("🔍 Live Meta Ad Library API Lead Filter", "🚀 Daily 10-Pitch Co-Pilot", "🎙️ 15s AI Voice + Enterprise Portal", "🧾 Invoice & Signature", "🎯 Direct Lead Generator"), horizontal=True)
+    if "Meta Ad Library API" in tool:
+        mc1, mc2, mc3 = st.columns([0.3, 0.45, 0.25])
+        ad_country = mc1.selectbox("Country", ("GB", "US", "TR", "IN", "AE"), index=0)
+        ad_kw = mc2.text_input("Exact Niche Keyword", value="aesthetic clinic")
+        ad_limit = mc3.slider("Max Ads", 5, 25, 10)
+        if st.button("🔍 Fetch & Filter Exact Active Meta Ad Leads", type="primary", use_container_width=True):
+            if not ig_access_token:
+                st.error("Paste your Meta Graph Access Token in the left sidebar under Social Auto-Publisher & Meta APIs first!")
+            else:
+                import requests
+                with st.spinner(f"Querying Meta Ad Library API for '{ad_kw}' in {ad_country}..."):
+                    try:
+                        r = requests.get("https://facebook.com", params={"access_token": ig_access_token, "search_terms": ad_kw, "ad_reached_countries": json.dumps([ad_country]), "ad_active_status": "ACTIVE", "fields": "id,page_name,page_id,ad_creative_bodies,ad_snapshot_url", "limit": ad_limit}, timeout=25)
+                        r.raise_for_status()
+                        t7_mem["last_leads"] = json.dumps(r.json().get("data", []), indent=2)
+                        save_memory(st.session_state.memory)
+                    except Exception as e:
+                        st.error(f"Meta API note: {e}")
+        if t7_mem.get("last_leads"):
+            st.code(t7_mem["last_leads"], language="json")
+    elif "Daily 10-Pitch" in tool:
+        prospect_raw = st.text_area("Paste Up to 10 Prospects (1 per line: Founder | Company | City | Note)", height=130, value="Joseph C. | dr LASER | Santa Monica, CA | Active Meta ads, needs sub-15s AI Voice\nAlex Rosman | Metrostudio | Miami, FL | 50/50 white-label agency split\nArvind | Axvionel Digital | Delhi NCR | 50/50 white-label clinic agency split")
+        pitch_angle = st.selectbox("Offer Angle", ("White-Label Agency Partner (50/50 Split)", "Direct Clinic/Founder Permission Hook (Custom Prototype + 15s AI Voice)", "₹50L+ Custom Enterprise Software & Workflow OS"))
+        if st.button("Generate 10 Personalized Pitches ⚡✨", type="primary", use_container_width=True) and api_key:
+            pp = f"Write short, natural permission-first WhatsApp/LinkedIn pitches (<60 words) for Studio Aura (`https://vercel.app`) under '{pitch_angle}' for:\n{prospect_raw}\nReturn ONLY JSON array with keys 'prospect' and 'message'."
+            t7_mem["pitches"] = json.loads(strip_fences(gemini_generate_safe(api_key, model_choice, pp), "json"))
+            save_memory(st.session_state.memory)
+            st.rerun()
+        for idx, pt in enumerate(t7_mem.get("pitches", [])):
+            st.markdown(f"**#{idx+1} — {pt.get('prospect', 'Prospect')}**")
+            st.code(pt.get("message", ""))
+    elif "AI Voice" in tool:
+        c_brand = st.text_input("Client Brand", value="Harley Street Aesthetics")
+        c_scope = st.selectbox("Package", ("Tier 02: 15s AI Voice + WhatsApp ($6,500)", "Tier 03: Enterprise OS ($18,000+)"))
+        if st.button("Generate Live Voice + Booking Portal ⚡✨", type="primary", use_container_width=True) and api_key:
+            ap = f"Build a standalone dark-luxury HTML5 portal for '{c_brand}' ({c_scope}) with native Web Speech API voice concierge + 15s lead simulator + consultation modal. {AWWWARDS_ENGINE_SPEC} Return ONLY raw HTML starting with <!DOCTYPE html>."
+            p_html = strip_fences(gemini_generate_safe(api_key, model_choice, ap), "html")
+            t7_mem["ai_bundles"].append({"brand": c_brand, "scope": c_scope, "portal_html": p_html})
+            save_memory(st.session_state.memory)
+            st.rerun()
+        for idx, b in enumerate(reversed(t7_mem["ai_bundles"])):
+            with st.expander(f"🎙️ {b['brand']} — {b['scope']}", expanded=(idx == 0)):
+                st.download_button("⬇️ Download Portal (.html)", data=b["portal_html"], file_name=f"{b['brand'].replace(' ', '_')}_Portal.html", mime="text/html", key=f"ep_{idx}")
+                components.html(b["portal_html"], height=540, scrolling=True)
+    elif "Invoice" in tool:
+        clinic = st.text_input("Client Brand", placeholder="Harley Street Aesthetics")
+        person = st.text_input("Client Name", placeholder="Dr. Sarah Smith")
+        email = st.text_input("Email", placeholder="doctor@clinic.co.uk")
+        domain = st.text_input("Domain", placeholder="clinic.co.uk")
+        tier = st.selectbox("Tier", ["Tier 01 ($2,800)", "Tier 02 ($6,500)", "Tier 03 ($18,000+)"])
+        price = st.number_input("Total ($)", min_value=0.0, value=6500.0, step=100.0)
+        pay_link = st.text_input("Payment Link", placeholder="https://...")
+        st.download_button(f"⬇️ Download Invoice PDF (${price/2:,.2f} Deposit)", data=build_aura_invoice_pdf(clinic, person, email, domain, tier, price, pay_link, "Priyanka Duggal"), file_name="Studio_Aura_Invoice.pdf", mime="application/pdf", type="primary", use_container_width=True)
+    else:
+        niche = st.text_input("Target Niche", value="Owner-Operated Aesthetic Clinics & Boutique Ad Agencies")
+        region = st.text_input("Target Cities", value="London, Dubai, New York & Miami")
+        if st.button("Generate Direct-Mobile Lead Pack 🎯", type="primary", use_container_width=True) and api_key:
+            t7_mem["last_leads"] = gemini_generate_safe(api_key, model_choice, f"Create a markdown table of 20 real owner-operated {niche} in {region} with direct founder/CEO names and mobile/WhatsApp contact paths.")
+            save_memory(st.session_state.memory)
+        if t7_mem.get("last_leads"):
+            st.markdown(t7_mem["last_leads"])
+
