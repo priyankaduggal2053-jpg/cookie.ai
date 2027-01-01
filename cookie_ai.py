@@ -857,37 +857,65 @@ elif nav == "🎨 5. Coloring Books & Novels":
             else:
                 st.download_button("⬇️ Download Novel (.docx)", data=novel_to_docx_bytes(bk["title"], bk["content"]), file_name=f"novel_{idx}.docx", mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document", key=f"nv_{idx}")
                 st.markdown(bk["content"][:5000])
-elif nav == "📅 6. Business Calendar":
-    st.subheader("🌸 Mia's Place Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar (Tab 6 Memory)")
-    house = t6_mem.setdefault("house", {"wall": "#ffe4e6", "outfit": "#f472b6", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
+0" fill="#fff">Priyanka's Cozy House ✨</text>
+          <text x="52" y="66" font-size="11" font-weight="700" fill="#fbcfe8">{outfit_pick}</text>
+          {porsche_svg}
+   elif nav == "📅 6. Business Calendar":
+    st.subheader("🌸 Pihu's 3D Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar")
+    house = t6_mem.setdefault("house", {"tab": "Today", "wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
     hc1, hc2 = st.columns([0.62, 0.38])
     with hc1:
-        rc_a, rc_b, rc_c = st.columns(3)
-        wall_pick = rc_a.selectbox("Room Wallpaper", ("Blush Pink Cozy", "Lavender Dream", "Vanilla Cream"))
-        outfit_pick = rc_b.selectbox("Pink Outfit Style", ("Pastel Pink Couture Dress", "Cute Pink Hoodie & Skirt", "CEO Pink Blazer Set"))
-        porsche_parked = rc_c.toggle("Pastel Pink Porsche GT3 RS", value=house.get("porsche", True))
-        house["wall"] = "#ffe4e6" if "Blush" in wall_pick else ("#f3e8ff" if "Lavender" in wall_pick else "#fef3c7")
-        house["outfit"] = "#f472b6" if "Couture" in outfit_pick else ("#fb7185" if "Hoodie" in outfit_pick else "#ec4899")
+        rt1, rt2, rt3, rt4 = st.columns(4)
+        room_view = rt1.selectbox("Room View", ("Today (Full House)", "Closet & Outfit", "Porsche GT3 RS", "Cozy Desk"))
+        wall_pick = rt2.selectbox("Wall Glow", ("Warm Blush Fairy Lights", "Lavender Sunset", "Vanilla Cream"))
+        outfit_pick = rt3.selectbox("Pink Outfit", ("Pastel Pink Couture Dress", "Cute Pink Hoodie & Skirt", "CEO Pink Blazer Set"))
+        porsche_parked = rt4.toggle("Porsche GT3 RS", value=house.get("porsche", True))
+        house["wall"] = "#f9a8d4" if "Blush" in wall_pick else ("#d8b4fe" if "Lavender" in wall_pick else "#fde68a")
+        house["outfit"] = "#f472b6" if "Couture" in outfit_pick else ("#fb7185" if "Hoodie" in outfit_pick else "#db2777")
         house["porsche"] = porsche_parked
         save_memory(st.session_state.memory)
 
-        porsche_svg = '<g transform="translate(265,205)"><ellipse cx="95" cy="68" rx="88" ry="14" fill="rgba(0,0,0,0.16)"/><path d="M18 52 Q28 24 72 22 L122 22 Q155 24 172 46 L178 56 L12 56 Z" fill="#f9a8d4" stroke="#db2777" stroke-width="2.5"/><path d="M58 25 L116 25 L134 40 L48 40 Z" fill="#1e1b4b"/><path d="M16 32 L16 48 M8 32 L26 32" stroke="#db2777" stroke-width="3.5" stroke-linecap="round"/><circle cx="48" cy="58" r="15" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="142" cy="58" r="15" fill="#111827" stroke="#f472b6" stroke-width="3"/><text x="68" y="51" font-size="9" font-weight="900" fill="#831843">GT3 RS</text></g>' if porsche_parked else ""
-        room_svg = f'''
-        <svg viewBox="0 0 480 310" width="100%" style="background:#2d1f27;border-radius:26px;border:3px solid #f472b6;">
-          <polygon points="240,25 445,125 240,225 35,125" fill="{house['wall']}" stroke="#f472b6" stroke-width="3"/>
-          <polygon points="35,125 240,25 240,120 35,215" fill="#fbcfe8" opacity="0.85"/>
-          <polygon points="240,25 445,125 445,215 240,120" fill="#f9a8d4" opacity="0.65"/>
-          <ellipse cx="185" cy="145" rx="52" ry="26" fill="#fff" stroke="#ec4899" stroke-width="2.5"/>
-          <rect x="85" y="105" width="64" height="42" rx="8" fill="#fff" stroke="#db2777" stroke-width="2"/>
-          <rect x="88" y="108" width="58" height="22" rx="6" fill="#f472b6"/>
-          <circle cx="185" cy="108" r="14" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
-          <path d="M171 106 Q185 86 199 106" fill="#3b1d14"/>
-          <path d="M172 123 L198 123 L204 152 L166 152 Z" fill="{house['outfit']}" stroke="#831843" stroke-width="2"/>
-          <text x="52" y="48" font-size="15" font-weight="900" fill="#fff">Priyanka's Cozy House ✨</text>
-          <text x="52" y="66" font-size="11" font-weight="700" fill="#fbcfe8">{outfit_pick}</text>
-          {porsche_svg}
-        </svg>'''
-        st.markdown(room_svg, unsafe_allow_html=True)
+        cam_pos = "11, 10, 11" if "Today" in room_view else ("4, 5, 5" if "Closet" in room_view else ("8, 4.5, 9" if "Porsche" in room_view else "5, 6, 4"))
+        three_house_html = f"""
+        <!DOCTYPE html><html><head><style>body{{margin:0;overflow:hidden;background:#23171d;border-radius:24px;font-family:sans-serif}}#hud{{position:absolute;top:14px;left:16px;background:rgba(25,16,22,0.78);backdrop-filter:blur(8px);padding:8px 14px;border-radius:14px;color:#fff;border:1px solid rgba(244,114,182,0.4)}}</style>
+        <script src="https://cloudflare.com"></script></head><body>
+        <div id="hud"><div style="font-weight:900;font-size:14px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • Drag to rotate 3D room</div></div>
+        <script>
+        const scene=new THREE.Scene();scene.background=new THREE.Color(0x23171d);
+        const camera=new THREE.PerspectiveCamera(36,window.innerWidth/window.innerHeight,0.1,100);
+        camera.position.set({cam_pos});camera.lookAt(0,1.2,0);
+        const renderer=new THREE.WebGLRenderer({{antialias:true}});renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+        scene.add(new THREE.AmbientLight(0xffd6e7,0.75));
+        const warm=new THREE.PointLight(0xffb4d2,1.6,25);warm.position.set(2,6,2);warm.castShadow=true;scene.add(warm);
+        const rim=new THREE.DirectionalLight(0xfff0f5,0.8);rim.position.set(-6,9,5);scene.add(rim);
+        const room=new THREE.Group();scene.add(room);
+        const floor=new THREE.Mesh(new THREE.BoxGeometry(7,0.3,7),new THREE.MeshStandardMaterial({{color:0x8c583a,roughness:0.55}}));floor.receiveShadow=true;room.add(floor);
+        const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.7}});
+        const w1=new THREE.Mesh(new THREE.BoxGeometry(7,4.2,0.25),wallMat);w1.position.set(0,2.1,-3.38);w1.receiveShadow=true;room.add(w1);
+        const w2=new THREE.Mesh(new THREE.BoxGeometry(0.25,4.2,7),wallMat);w2.position.set(-3.38,2.1,0);w2.receiveShadow=true;room.add(w2);
+        const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,0.05,32),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.9}}));rug.position.set(-0.3,0.18,0.2);room.add(rug);
+        const bed=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.55,1.6),new THREE.MeshStandardMaterial({{color:0xffffff}}));bed.position.set(-1.9,0.42,-2.2);bed.castShadow=true;room.add(bed);
+        const blanket=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.58,1.64),new THREE.MeshStandardMaterial({{color:0xf472b6}}));blanket.position.set(-1.55,0.43,-2.2);room.add(blanket);
+        const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,0.9),new THREE.MeshStandardMaterial({{color:0xfef3c7}}));desk.position.set(1.5,1.05,-2.6);desk.castShadow=true;room.add(desk);
+        for(let i=-2.8;i<=2.8;i+=0.55){{const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),new THREE.MeshBasicMaterial({{color:0xfff3b0}}));bulb.position.set(i,3.85,-3.2);room.add(bulb);}}
+        const girl=new THREE.Group();girl.position.set(-0.3,0.2,0.2);
+        const dress=new THREE.Mesh(new THREE.ConeGeometry(0.38,0.95,20),new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.4}}));dress.position.y=0.75;dress.castShadow=true;girl.add(dress);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(0.26,20,20),new THREE.MeshStandardMaterial({{color:0xfde68a}}));head.position.y=1.45;girl.add(head);
+        const hair=new THREE.Mesh(new THREE.SphereGeometry(0.29,20,20),new THREE.MeshStandardMaterial({{color:0x2b140e}}));hair.position.set(0,1.5,-0.04);girl.add(hair);
+        room.add(girl);
+        if({str(porsche_parked).lower()}){{
+          const car=new THREE.Group();car.position.set(1.7,0.32,1.6);car.rotation.y=-0.45;
+          const pMat=new THREE.MeshStandardMaterial({{color:0xf9a8d4,metalness:0.45,roughness:0.2}});
+          const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.48,1.15),pMat);body.position.y=0.35;body.castShadow=true;car.add(body);
+          const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.42,0.96),new THREE.MeshStandardMaterial({{color:0x1e1b4b,metalness:0.8,roughness:0.1}}));cabin.position.set(-0.1,0.72,0);car.add(cabin);
+          const wing=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.06,1.18),pMat);wing.position.set(-1.15,0.82,0);car.add(wing);
+          [[-0.78,0.22,0.56],[0.78,0.22,0.56],[-0.78,0.22,-0.56],[0.78,0.22,-0.56]].forEach(w=>{{const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.16,18),new THREE.MeshStandardMaterial({{color:0x111827}}));wh.rotation.x=Math.PI/2;wh.position.set(...w);car.add(wh);}});
+          room.add(car);
+        }}
+        let drag=false,px=0;window.onpointerdown=e=>{{drag=true;px=e.clientX}};window.onpointerup=()=>drag=false;window.onpointermove=e=>{{if(drag){{room.rotation.y+=(e.clientX-px)*0.01;px=e.clientX}}}};
+        function anim(){{requestAnimationFrame(anim);girl.position.y=0.2+Math.abs(Math.sin(Date.now()*0.004))*0.06;renderer.render(scene,camera);}}anim();
+        </script></body></html>"""
+        components.html(three_house_html, height=360, scrolling=False)
 
     with hc2:
         st.markdown("### 💧 Cozy Daily Trackers")
@@ -912,6 +940,7 @@ elif nav == "📅 6. Business Calendar":
     with cal_c2:
         for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
             st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
+
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
     tool = st.radio("Choose Tool", ("🔍 Live Meta Ad Library API Lead Filter", "🚀 Daily 10-Pitch Co-Pilot", "🎙️ 15s AI Voice + Enterprise Portal", "🧾 Invoice & Signature", "🎯 Direct Lead Generator"), horizontal=True)
