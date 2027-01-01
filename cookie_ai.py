@@ -889,7 +889,7 @@ elif nav == "📅 6. Business Calendar":
             house["action"] = "Standing proudly beside her glossy Pastel Pink Porsche GT3 RS"
             save_memory(st.session_state.memory)
             st.rerun()
-           action_state = house.get("action", "Chill on Rug")
+            action_state = house.get("action", "Chill on Rug")
         three_house_html = f"""<!DOCTYPE html><html><head><style>
         *{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}
         body{{background:radial-gradient(circle at 50% 30%,#3b222f,#170d12);height:395px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
