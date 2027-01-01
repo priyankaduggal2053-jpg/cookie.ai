@@ -821,7 +821,7 @@ elif nav == "💜 4. Roblox & Code Lab":
             else:
                 st.code(item["output"])
                 st.download_button("⬇️ Download Build (.txt)", data=item["output"], file_name=f"cookie_build_{idx}.txt", key=f"pr_{idx}")
-                elif nav == "🎨 5. Coloring Books & Novels":
+elif nav == "🎨 5. Coloring Books & Novels":
     st.subheader("🎨 Mint Matcha Publishing — Amazon KDP 8.5x11 Print PDFs & Word Novels (Tab 5 Memory)")
     book_mode = st.radio("Creative Format", ("🖍️ KDP Coloring Book PDF (8.5x11 Cover + Single-Sided Bleed Pages)", "📖 KDP Children's Story Book PDF (8.5x11 Full-Bleed Illustrated)", "📚 Full-Length Novel Writer (Up to 40 Chapters • Word .docx)"), horizontal=True)
     bc1, bc2 = st.columns([0.72, 0.28])
