@@ -872,71 +872,58 @@ elif nav == "📅 6. Business Calendar":
         house["porsche"] = porsche_parked
         save_memory(st.session_state.memory)
 
+             action_state = house.get("action", "Chill on Rug")
+        act_c1, act_c2, act_c3, act_c4 = st.columns(4)
+        if act_c1.button("🚶‍♀️ Walk & Chill", use_container_width=True):
+            house["action"] = "Chill on Rug"
+            save_memory(st.session_state.memory)
+            st.rerun()
+        if act_c2.button("😴 Sleep in Bed", use_container_width=True):
+            house["action"] = "Sleeping peacefully tucked under fluffy pink duvet in plush bed"
+            save_memory(st.session_state.memory)
+            st.rerun()
+        if act_c3.button("💻 Work at Desk", use_container_width=True):
+            house["action"] = "Sitting at cozy vanity desk typing on pink MacBook"
+            save_memory(st.session_state.memory)
+            st.rerun()
+        if act_c4.button("🏎️ Pose by GT3 RS", use_container_width=True):
+            house["action"] = "Standing proudly beside her glossy Pastel Pink Porsche GT3 RS"
+            save_memory(st.session_state.memory)
+            st.rerun()
+
+        action_state = house.get("action", "Chill on Rug")
+        car_clause = "with a hyper-detailed glossy Pastel Pink Porsche GT3 RS with carbon rear swan-neck wing and black rims parked in the glass-walled attached garage" if porsche_parked else "with a cozy indoor garden patio"
+        scene_prompt = urllib.request.quote(
+            f"3D isometric cutaway cozy luxury bedroom and garage diorama, warm fairy lights, plush canopy bed, vanity desk with pink MacBook, {wall_pick} aesthetic, cute stylized 3D girl character with long dark hair wearing {outfit_pick} {action_state}, {car_clause}, Pixar Unreal Engine 5 cozy game render, soft warm studio lighting, ultra detailed 8k"
+        )
+        scene_seed = abs(hash(f"{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}")) % 99999
+        scene_img_url = f"https://pollinations.ai{scene_prompt}?width=1024&height=576&nologo=true&seed={scene_seed}"
+
         three_house_html = f"""
         <!DOCTYPE html><html><head><style>
         *{{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}}
-        body{{background:radial-gradient(circle at 50% 35%, #3d2832 0%, #1c1217 100%);height:360px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
-        #hud{{position:absolute;top:14px;left:16px;background:rgba(28,18,23,0.82);backdrop-filter:blur(10px);padding:8px 14px;border-radius:16px;border:1px solid rgba(244,114,182,0.45);z-index:10}}
-        #pills{{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(28,18,23,0.88);padding:6px 12px;border-radius:99px;border:1px solid rgba(244,114,182,0.4);z-index:10;font-size:11px;font-weight:700}}
-        .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.08);color:#fbcfe8}}
+        body{{background:#1f1419;height:390px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
+        img.scene{{width:100%;height:100%;object-fit:cover;transition:transform 0.6s ease;animation:breathe 6s ease-in-out infinite}}
+        @keyframes breathe{{0%,100%{{transform:scale(1)}}50%{{transform:scale(1.025)}}}}
+        #hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.78);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5)}}
+        #pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.85);backdrop-filter:blur(10px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap}}
+        .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.1);color:#fbcfe8}}
         .pill.active{{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}}
-        canvas{{width:100%;height:100%;display:block}}
         </style></head><body>
-        <div id="hud"><div style="font-weight:900;font-size:14px;color:#fff;">Pihu's Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {room_view}</div></div>
-        <div id="pills"><span class="pill active">🏠 Today</span><span class="pill">👗 Closet</span><span class="pill">🏎️ GT3 RS</span><span class="pill">💧 {house['water']}/8</span><span class="pill">💻 {house['focus']}m</span></div>
-        <canvas id="c" width="760" height="360"></canvas>
-        <script>
-        const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-        const wallCol="{house['wall']}",outfitCol="{house['outfit']}",hasCar={str(porsche_parked).lower()};
-        let t=0;
-        function drawIsoBox(x,y,w,d,h,cTop,cLeft,cRight){{
-          ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y-w*0.5-h);ctx.lineTo(x+w-d,y-w*0.5-d*0.5-h);ctx.lineTo(x-d,y-d*0.5-h);ctx.closePath();ctx.fillStyle=cTop;ctx.fill();
-          ctx.beginPath();ctx.moveTo(x-d,y-d*0.5-h);ctx.lineTo(x,y-h);ctx.lineTo(x,y);ctx.lineTo(x-d,y-d*0.5);ctx.closePath();ctx.fillStyle=cLeft;ctx.fill();
-          ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y-w*0.5-h);ctx.lineTo(x+w,y-w*0.5);ctx.lineTo(x,y);ctx.closePath();ctx.fillStyle=cRight;ctx.fill();
-        }}
-        function render(){{
-          t+=0.04;ctx.clearRect(0,0,760,360);
-          const g=ctx.createRadialGradient(340,180,20,340,180,290);g.addColorStop(0,'rgba(244,114,182,0.28)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,760,360);
-          drawIsoBox(330,275,185,175,14,'#9c6644','#7f5539','#6b4423');
-          drawIsoBox(162,191,12,175,135,wallCol,'#f472b6',wallCol);
-          drawIsoBox(330,107,185,12,135,wallCol,wallCol,'#f9a8d4');
-          for(let i=0;i<11;i++){{
-            const lx=172+i*15.5,ly=66-i*7.5+Math.sin(i)*3;
-            ctx.beginPath();ctx.arc(lx,ly,3.5,0,Math.PI*2);ctx.fillStyle=i%2===0?'#fef08a':'#fbcfe8';ctx.fill();
-            ctx.beginPath();ctx.arc(lx,ly,8,0,Math.PI*2);ctx.fillStyle='rgba(254,240,138,0.25)';ctx.fill();
-          }}
-          drawIsoBox(255,180,75,55,22,'#fff','#f3e8ff','#e9d5ff');
-          drawIsoBox(272,188,52,55,24,'#f472b6','#db2777','#be185d');
-          drawIsoBox(242,168,22,42,14,'#fff','#fce7f3','#fbcfe8');
-          drawIsoBox(415,175,58,34,32,'#fef3c7','#fde68a','#f59e0b');
-          drawIsoBox(425,143,32,8,22,'#1e1b4b','#312e81','#f472b6');
-          ctx.save();ctx.translate(335,212);ctx.scale(1,0.52);ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fillStyle='rgba(251,207,232,0.85)';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#f472b6';ctx.stroke();ctx.restore();
-          const py=196+Math.sin(t)*2.5;
-          ctx.beginPath();ctx.ellipse(335,212,16,8,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,0.2)';ctx.fill();
-          ctx.beginPath();ctx.moveTo(323,py);ctx.lineTo(347,py);ctx.lineTo(342,py-28);ctx.lineTo(328,py-28);ctx.closePath();ctx.fillStyle=outfitCol;ctx.fill();
-          ctx.beginPath();ctx.arc(335,py-39,12,0,Math.PI*2);ctx.fillStyle='#fde68a';ctx.fill();
-          ctx.beginPath();ctx.arc(335,py-42,13,Math.PI,0);ctx.fillStyle='#2b140e';ctx.fill();
-          ctx.fillRect(322,py-42,5,18);ctx.fillRect(343,py-42,5,18);
-          if(hasCar){{
-            ctx.save();ctx.translate(515,235);
-            ctx.beginPath();ctx.ellipse(85,48,88,16,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,0.32)';ctx.fill();
-            ctx.strokeStyle='#be185d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,24);ctx.lineTo(12,8);ctx.moveTo(28,24);ctx.lineTo(25,8);ctx.stroke();
-            ctx.beginPath();ctx.roundRect(4,4,32,6,3);ctx.fillStyle='#f472b6';ctx.fill();
-            const cg=ctx.createLinearGradient(0,0,170,45);cg.addColorStop(0,'#f9a8d4');cg.addColorStop(0.5,'#fbcfe8');cg.addColorStop(1,'#f472b6');
-            ctx.beginPath();ctx.moveTo(10,36);ctx.quadraticCurveTo(18,16,58,14);ctx.quadraticCurveTo(96,2,126,18);ctx.quadraticCurveTo(162,22,172,38);ctx.lineTo(170,46);ctx.lineTo(8,46);ctx.closePath();ctx.fillStyle=cg;ctx.fill();ctx.strokeStyle='#db2777';ctx.lineWidth=2;ctx.stroke();
-            ctx.beginPath();ctx.moveTo(58,15);ctx.quadraticCurveTo(92,5,120,18);ctx.lineTo(54,22);ctx.closePath();ctx.fillStyle='#1e1b4b';ctx.fill();
-            ctx.beginPath();ctx.ellipse(163,31,6,4,0.3,0,Math.PI*2);ctx.fillStyle='#fef08a';ctx.fill();
-            [42,134].forEach(wx=>{{
-              ctx.beginPath();ctx.arc(wx,45,15,0,Math.PI*2);ctx.fillStyle='#111827';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#f472b6';ctx.stroke();
-              ctx.beginPath();ctx.arc(wx,45,6,0,Math.PI*2);ctx.fillStyle='#fbcfe8';ctx.fill();
-            }});
-            ctx.fillStyle='#9d174d';ctx.font='900 9px sans-serif';ctx.fillText('GT3 RS',72,38);
-            ctx.restore();
-          }}
-          requestAnimationFrame(render);
-        }}render();
-        </script></body></html>"""
-        components.html(three_house_html, height=360, scrolling=False)
+        <img class="scene" src="{scene_img_url}" alt="Pihu's 3D Place"/>
+        <div id="hud">
+          <div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div>
+          <div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:38]}</div>
+        </div>
+        <div id="pills">
+          <span class="pill active">🏠 {room_view.split()[0]}</span>
+          <span class="pill">👗 {outfit_pick.split()[0]} Pink</span>
+          <span class="pill">🏎️ {'GT3 RS Parked' if porsche_parked else 'Garage Open'}</span>
+          <span class="pill">💧 {house['water']}/8</span>
+          <span class="pill">💻 {house['focus']}m</span>
+        </div>
+        </body></html>"""
+        components.html(three_house_html, height=395, scrolling=False)
 
     with hc2:
         st.markdown("### 💧 Cozy Daily Trackers")
