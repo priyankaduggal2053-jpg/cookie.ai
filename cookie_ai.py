@@ -898,9 +898,17 @@ elif nav == "📅 6. Business Calendar":
                     gclient = genai.Client(api_key=api_key.strip())
                     car_txt = "and a separate glass-walled modern garage driveway on the right with a realistic glossy Pastel Pink Porsche 911 GT3 RS sports car with carbon swan-neck rear wing" if porsche_parked else "and a cozy pastel flower patio on the right"
                     p_img = f"Isometric 3D dollhouse diorama cutaway, warm cozy luxury bedroom with fairy lights, arched window, plush pink bed, vanity desk with MacBook, cute stylized 3D girl with long dark hair in {outfit_pick} {action_state}, {car_txt}, Unreal Engine 5 cozy game art style, warm golden lighting, ultra detailed"
-                    res_img = gclient.models.generate_images(model="imagen-3.0-generate-002", prompt=p_img, config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="16:9"))
-                    st.session_state[cache_key] = base64.b64encode(res_img.generated_images[0].image.image_bytes).decode("utf-8")
-                except Exception:
+                    res_img = gclient.models.generate_content(
+                        model="gemini-2.5-flash-image",
+                        contents=p_img,
+                        config=types.GenerateContentConfig(response_modalities=["IMAGE"])
+                    )
+                    img_bytes = next(p.inline_data.data for p in res_img.candidates[0].content.parts if p.inline_data)
+                    st.session_state[cache_key] = base64.b64encode(img_bytes).decode("utf-8")
+                except Exception as img_err:
+                    st.warning(f"3D Room Render note: {img_err}")
+                    st.session_state[cache_key] = ""
+
                     st.session_state[cache_key] = ""
             ai_3d_b64 = st.session_state.get(cache_key, "")
 
