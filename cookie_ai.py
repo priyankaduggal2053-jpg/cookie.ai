@@ -891,7 +891,7 @@ elif nav == "📅 6. Business Calendar":
             st.rerun()
 
         action_state = house.get("action", "Chill on Rug")
-                three_house_html = f"""<!DOCTYPE html><html><head><style>
+        three_house_html = f"""<!DOCTYPE html><html><head><style>
         *{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}
         body{{background:#140b10;height:435px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
         #hud{{position:absolute;top:14px;left:16px;background:rgba(20,11,16,0.82);backdrop-filter:blur(12px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);z-index:10;pointer-events:none}}
