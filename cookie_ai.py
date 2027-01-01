@@ -858,7 +858,7 @@ elif nav == "🎨 5. Coloring Books & Novels":
                 st.download_button("⬇️ Download Novel (.docx)", data=novel_to_docx_bytes(bk["title"], bk["content"]), file_name=f"novel_{idx}.docx", mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document", key=f"nv_{idx}")
                 st.markdown(bk["content"][:5000])
 elif nav == "📅 6. Business Calendar":
-    st.subheader("🌸 Pihu's Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar (Tab 6 Memory)")
+    st.subheader("🌸 Pihu's 3D Luxury Villa • Pastel Pink Porsche GT3 RS & Business Calendar (Tab 6 Memory)")
     house = t6_mem.setdefault("house", {"wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10, "action": "Chill on Rug"})
     hc1, hc2 = st.columns([0.62, 0.38])
     with hc1:
@@ -878,27 +878,29 @@ elif nav == "📅 6. Business Calendar":
             save_memory(st.session_state.memory)
             st.rerun()
         if act_c2.button("😴 Sleep in Bed", use_container_width=True):
-            house["action"] = "Sleeping peacefully tucked under fluffy pink duvet in plush bed"
+            house["action"] = "Sleeping peacefully in bed"
             save_memory(st.session_state.memory)
             st.rerun()
         if act_c3.button("💻 Work at Desk", use_container_width=True):
-            house["action"] = "Sitting at cozy vanity desk typing on pink MacBook"
+            house["action"] = "Working at vanity desk"
             save_memory(st.session_state.memory)
             st.rerun()
         if act_c4.button("🏎️ Pose by GT3 RS", use_container_width=True):
-            house["action"] = "Standing proudly beside her glossy Pastel Pink Porsche GT3 RS"
+            house["action"] = "Posing beside Porsche GT3 RS"
             save_memory(st.session_state.memory)
+            st.rerun()
+
         action_state = house.get("action", "Chill on Rug")
         three_house_html = f"""<!DOCTYPE html><html><head><style>
         *{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}
-        body{{background:#191016;height:410px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
-        #hud{{position:absolute;top:14px;left:16px;background:rgba(20,12,17,0.82);backdrop-filter:blur(12px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);z-index:10;pointer-events:none}}
-        #pills{{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(20,12,17,0.88);backdrop-filter:blur(12px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap;z-index:10;pointer-events:none}}
+        body{{background:#140b10;height:420px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
+        #hud{{position:absolute;top:14px;left:16px;background:rgba(20,11,16,0.82);backdrop-filter:blur(12px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);z-index:10;pointer-events:none}}
+        #pills{{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(20,11,16,0.88);backdrop-filter:blur(12px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap;z-index:10;pointer-events:none}}
         .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.1);color:#fbcfe8}}
         .pill.active{{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}}
         </style></head><body>
-        <div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Villa ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:34]} • Drag to Orbit • Scroll to Zoom</div></div>
-        <div id="pills"><span class="pill active">🏠 {room_view.split()[0]}</span><span class="pill">👗 {outfit_pick.split()[0]} Pink</span><span class="pill">🏎️ {'Showroom' if porsche_parked else 'Garage Open'}</span><span class="pill">💧 {house['water']}/8</span><span class="pill">💻 {house['focus']}m</span></div>
+        <div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Luxury Villa ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state} • Drag to Orbit • Scroll to Zoom</div></div>
+        <div id="pills"><span class="pill active">🏠 {room_view.split()[0]}</span><span class="pill">👗 {outfit_pick.split()[0]} Pink</span><span class="pill">🏎️ {'Porsche GT3 RS Showroom' if porsche_parked else 'Garage Open'}</span><span class="pill">💧 {house['water']}/8</span><span class="pill">💻 {house['focus']}m</span></div>
         <script>
         (function(){{
           const s1=document.createElement('script');
@@ -906,55 +908,62 @@ elif nav == "📅 6. Business Calendar":
           s1.onload=()=>{{
             const s2=document.createElement('script');
             s2.src='https://cdn.jsdelivr.'+'net/npm/three@0.128.0/examples/js/controls/OrbitControls.js';
-            s2.onload=()=>startGameScene();
+            s2.onload=()=>launchVilla();
             document.head.appendChild(s2);
           }};
           document.head.appendChild(s1);
         }})();
 
-        function startGameScene(){{
-          const scene=new THREE.Scene();
-          scene.fog=new THREE.FogExp2(0x191016,0.022);
+        function makeWoodTex(){{
+          const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
+          x.fillStyle='#a8744f';x.fillRect(0,0,256,256);
+          for(let i=0;i<8;i++){{x.fillStyle=i%2?'rgba(90,52,28,0.18)':'rgba(255,220,190,0.08)';x.fillRect(0,i*32,256,30);}}
+          const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);return t;
+        }}
+        function makeMarbleTex(){{
+          const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
+          x.fillStyle='#1f2026';x.fillRect(0,0,256,256);
+          x.strokeStyle='rgba(244,114,182,0.16)';x.lineWidth=2;
+          for(let i=0;i<6;i++){{x.beginPath();x.moveTo(0,i*44);x.bezierCurveTo(90,i*44+22,170,i*44-22,256,i*44+10);x.stroke();}}
+          const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;
+        }}
+               function launchVilla(){{
+          const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x140b10,0.02);
           const camera=new THREE.PerspectiveCamera(30,window.innerWidth/window.innerHeight,0.1,100);
           const rv="{room_view}";
-          if(rv.includes("Closet"))camera.position.set(1.5,4.2,6.2);
+          if(rv.includes("Closet"))camera.position.set(1.5,4.2,6.4);
           else if(rv.includes("Porsche"))camera.position.set(9.8,3.6,7.8);
           else if(rv.includes("Desk"))camera.position.set(3.2,4.6,4.8);
-          else camera.position.set(12.8,8.8,12.8);
+          else camera.position.set(13.2,9.2,13.2);
 
           const renderer=new THREE.WebGLRenderer({{antialias:true}});
           renderer.setSize(window.innerWidth,window.innerHeight);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
           renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-          renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
+          renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
           document.body.appendChild(renderer.domElement);
 
           const controls=new THREE.OrbitControls(camera,renderer.domElement);
           controls.target.set(0.4,1.1,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=4;controls.maxDistance=22;
 
-          scene.add(new THREE.HemisphereLight(0xffe4f0,0x2d1b24,0.9));
-          const sun=new THREE.DirectionalLight(0xfff6fa,1.15);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-          const warmLamp=new THREE.PointLight(0xff9ecd,1.4,14);warmLamp.position.set(-3.2,3.5,-1.8);scene.add(warmLamp);
-          const showroomLight=new THREE.SpotLight(0xffffff,1.8,16,0.55,0.4);showroomLight.position.set(3.4,6.2,1.8);showroomLight.target.position.set(3.4,0.3,0.3);scene.add(showroomLight);scene.add(showroomLight.target);
+          scene.add(new THREE.HemisphereLight(0xffe4f0,0x2a1620,0.95));
+          const sun=new THREE.DirectionalLight(0xfff6fa,1.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+          const fairyLight=new THREE.PointLight(0xffa6d2,1.5,15);fairyLight.position.set(-3.0,3.6,-1.8);scene.add(fairyLight);
+          const carSpot=new THREE.SpotLight(0xffffff,2.0,16,0.55,0.4);carSpot.position.set(3.4,6.4,2.0);carSpot.target.position.set(3.4,0.3,0.3);scene.add(carSpot);scene.add(carSpot.target);
 
-          // Diorama Base Plinth
-          const plinth=new THREE.Mesh(new THREE.BoxGeometry(11.6,0.45,7.2),new THREE.MeshStandardMaterial({{color:0x2a1822,roughness:0.6}}));
+          const plinth=new THREE.Mesh(new THREE.BoxGeometry(11.6,0.45,7.2),new THREE.MeshStandardMaterial({{color:0x26141d,roughness:0.6}}));
           plinth.position.set(0.3,-0.22,0);plinth.receiveShadow=true;scene.add(plinth);
-
-          // Warm Herringbone Wood Bedroom Floor + Polished Marble Garage Floor
-          const woodFloor=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.12,6.8),new THREE.MeshStandardMaterial({{color:0xb07d56,roughness:0.42}}));
+          const woodFloor=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.12,6.8),new THREE.MeshStandardMaterial({{map:makeWoodTex(),roughness:0.38}}));
           woodFloor.position.set(-2.2,0.06,0);woodFloor.receiveShadow=true;scene.add(woodFloor);
-          const marbleFloor=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.12,6.8),new THREE.MeshStandardMaterial({{color:0x27272a,roughness:0.18,metalness:0.35}}));
+          const marbleFloor=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.12,6.8),new THREE.MeshStandardMaterial({{map:makeMarbleTex(),roughness:0.15,metalness:0.4}}));
           marbleFloor.position.set(3.4,0.06,0);marbleFloor.receiveShadow=true;scene.add(marbleFloor);
 
-          // Pastel Walls + Wainscoting Trim + Glass Showroom Divider
           const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.65}});
           const wBack=new THREE.Mesh(new THREE.BoxGeometry(11.2,4.1,0.22),wallMat);wBack.position.set(0.3,2.1,-3.3);wBack.receiveShadow=true;scene.add(wBack);
           const wLeft=new THREE.Mesh(new THREE.BoxGeometry(0.22,4.1,6.8),wallMat);wLeft.position.set(-5.3,2.1,0);wLeft.receiveShadow=true;scene.add(wLeft);
-          const glassWall=new THREE.Mesh(new THREE.BoxGeometry(0.08,3.95,6.6),new THREE.MeshPhysicalMaterial({{color:0xfce7f3,transparent:true,opacity:0.22,roughness:0.04,metalness:0.1}}));
+          const glassWall=new THREE.Mesh(new THREE.BoxGeometry(0.08,3.95,6.6),new THREE.MeshPhysicalMaterial({{color:0xfce7f3,transparent:true,opacity:0.22,roughness:0.04}}));
           glassWall.position.set(1.0,2.05,0);scene.add(glassWall);
 
-          // Fairy Lights + Arched Gold-Framed Mirror
           for(let i=-4.9;i<=0.7;i+=0.52){{
             const b=new THREE.Mesh(new THREE.SphereGeometry(0.065,12,12),new THREE.MeshBasicMaterial({{color:0xfef08a}}));
             b.position.set(i,3.85,-3.14);scene.add(b);
@@ -964,7 +973,6 @@ elif nav == "📅 6. Business Calendar":
           const mirrorGlass=new THREE.Mesh(new THREE.CylinderGeometry(0.64,0.64,0.07,36),new THREE.MeshStandardMaterial({{color:0xe0f2fe,metalness:0.95,roughness:0.05}}));
           mirrorGlass.rotation.x=Math.PI/2;mirrorGlass.position.set(-4.3,2.1,-3.15);scene.add(mirrorGlass);
 
-          // Plush Tufted Bed + Fluffy Rug + Vanity Desk
           const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,0.04,40),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.95}}));
           rug.position.set(-2.0,0.13,0.7);rug.receiveShadow=true;scene.add(rug);
           const bedFrame=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.45,1.85),new THREE.MeshStandardMaterial({{color:0xffffff,roughness:0.4}}));
@@ -976,7 +984,6 @@ elif nav == "📅 6. Business Calendar":
           [[-1.15,-3.0],[0.35,-3.0],[-1.15,-2.35],[0.35,-2.35]].forEach(l=>{{const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.92,10),new THREE.MeshStandardMaterial({{color:0xfbbf24,metalness:0.8}}));leg.position.set(l[0],0.58,l[1]);scene.add(leg);}});
           const mac=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.4,0.03),new THREE.MeshStandardMaterial({{color:0xf472b6,emissive:0x9d174d,emissiveIntensity:0.4}}));mac.position.set(-0.4,1.3,-2.72);scene.add(mac);
 
-          // Detailed 3D Girl (Pihu) with Hair, Eyes, Blush, Dress & Sneakers
           const pihu=new THREE.Group();
           const skin=new THREE.MeshStandardMaterial({{color:0xffdbac,roughness:0.35}});
           const dress=new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.35}});
@@ -993,71 +1000,76 @@ elif nav == "📅 6. Business Calendar":
           [-0.08,0.08].forEach(ex=>{{
             const eye=new THREE.Mesh(new THREE.SphereGeometry(0.032,12,12),new THREE.MeshBasicMaterial({{color:0x111827}}));eye.position.set(ex,1.39,0.22);pihu.add(eye);
             const glint=new THREE.Mesh(new THREE.SphereGeometry(0.011,8,8),new THREE.MeshBasicMaterial({{color:0xffffff}}));glint.position.set(ex+0.01,1.40,0.245);pihu.add(glint);
-const blush=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,10),new THREE.MeshBasicMaterial({{color:0xf472b6,transparent:true,opacity:0.55}}));blush.scale.set(1.2,0.6,0.3);blush.position.set(ex*1.6,1.33,0.21);pihu.add(blush);
-}});
-[-0.21,0.21].forEach(ax=>{{const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.42,12),skin);arm.position.set(ax,0.96,0.02);arm.rotation.z=ax>0?-0.18:0.18;pihu.add(arm);}});
-const act="{action_state}";
-let sleeping=false;
-if(act.includes("Sleeping")){{pihu.position.set(-3.5,0.72,-2.1);pihu.rotation.z=Math.PI/2;pihu.rotation.y=Math.PI/2;sleeping=true;}}
-else if(act.includes("desk")){{pihu.position.set(-0.4,0.12,-2.05);pihu.rotation.y=Math.PI;}}
-else if(act.includes("Porsche")){{pihu.position.set(1.7,0.12,1.5);pihu.rotation.y=1.1;}}
-else{{pihu.position.set(-2.0,0.12,0.7);pihu.rotation.y=0.35;}}
-scene.add(pihu);
-// Sculpted Multi-Piece Clearcoat Pastel Pink Vehicle
-if({str(porsche_parked).lower()}){{
-const gt3=new THREE.Group();gt3.position.set(3.45,0.12,0.25);gt3.rotation.y=-0.22;
-const pinkPaint=new THREE.MeshPhysicalMaterial({{color:0xf9a8d4,metalness:0.32,roughness:0.12,clearcoat:1.0,clearcoatRoughness:0.05}});
-const carbonMat=newTHREE.MeshStandardMaterial({{color:0x111827,metalness:0.65,roughness:0.25}});
-const shape=new THREE.Shape();
-shape.moveTo(-1.88,0.16);
-shape.quadraticCurveTo(-1.95,0.50,-1.56,0.58);
-shape.lineTo(-0.92,0.62);
-shape.quadraticCurveTo(-0.34,1.05,0.34,1.00);
-shape.quadraticCurveTo(0.88,0.64,1.65,0.52);
-shape.quadraticCurveTo(1.96,0.44,1.94,0.18);
-shape.lineTo(1.84,0.12);shape.lineTo(-1.80,0.12);shape.closePath();
-const bodyGeo=new THREE.ExtrudeGeometry(shape,{{steps:3,depth:1.30,bevelEnabled:true,bevelThickness:0.16,bevelSize:0.12,bevelSegments:10}});
-bodyGeo.center();
-const bodyMesh=new THREE.Mesh(bodyGeo,pinkPaint);bodyMesh.position.y=0.58;bodyMesh.castShadow=true;gt3.add(bodyMesh);
-// Widebody Rear Fenders + Front Splitter
-[-0.72,0.72].forEach(fz=>{{
-const fender=new THREE.Mesh(new THREE.SphereGeometry(0.48,20,16),pinkPaint);
-fender.scale.set(1.45,0.65,0.42);fender.position.set(-1.12,0.44,fz);gt3.add(fender);
-}});const splitter=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.05,1.56),carbonMat);splitter.position.set(1.84,0.18,0);gt3.add(splitter);
-// Tinted Teardrop Canopy
-const glassRoof=new THREE.Mesh(new THREE.SphereGeometry(0.68,28,20),new THREE.MeshPhysicalMaterial({{color:0x0f172a,metalness:0.2,roughness:0.04,clearcoat:1.0}}));
-glassRoof.scale.set(1.38,0.52,0.92);glassRoof.position.set(-0.08,0.88,0);gt3.add(glassRoof);
-// Swan-Neck Carbon Rear Wing + Pink Endplates
-const wingBlade=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.05,1.54),carbonMat);wingBlade.position.set(-1.70,1.16,0);wingBlade.rotation.z=0.09;gt3.add(wingBlade);
-[-0.77,0.77].forEach(ez=>{{const ep=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.24,0.04),pinkPaint);ep.position.set(-1.70,1.16,ez);gt3.add(ep);}});
-[-0.42,0.42].forEach(sz=>{{const pylon=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.36,0.05),carbonMat);pylon.position.set(-1.64,0.96,sz);gt3.add(pylon);}});
-// Quad LED Headlights + Rear Light Bar
-[-0.48,0.48].forEach(hz=>{{
-const hl=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,16),new THREE.MeshBasicMaterial({{color:0xfef9c3}}));
-hl.scale.set(1.35,0.72,0.9);hl.position.set(1.80,0.54,hz);gt3.add(hl);
-}});
-const tailBar=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,1.36),new THREE.MeshBasicMaterial({{color:0xf43f5e}}));
-tailBar.position.set(-1.92,0.62,0);gt3.add(tailBar);
-// Center-Lock Satin Wheels + Pink Brake Calipers
-[[-1.12,0.29,0.74],[1.15,0.29,0.74],[-1.12,0.29,-0.74],[1.15,0.29,-0.74]].forEach(w=>{{
-const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.31,0.25,32),new THREE.MeshStandardMaterial({{color:0x090d16,roughness:0.42}}));
-tire.rotation.x=Math.PI/2;tire.position.set(...w);gt3.add(tire);
-const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.21,0.26,24),new THREE.MeshStandardMaterial({{color:0x475569,metalness:0.9,roughness:0.15}}));
-rim.rotation.x=Math.PI/2;rim.position.set(...w);gt3.add(rim);
-const lock=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.27,12),new THREE.MeshBasicMaterial({{color:0xf472b6}}));
-lock.rotation.x=Math.PI/2;lock.position.set(...w);gt3.add(lock);
-}});
-scene.add(gt3);
-}}
-function loop(){{
-requestAnimationFrame(loop);
-controls.update();
-if(!sleeping)pihu.position.y=0.12+Math.abs(Math.sin(Date.now()*0.0045))*0.04;
-renderer.render(scene,camera);
-}}
-loop();
-}}
-"""
+            const blush=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,10),new THREE.MeshBasicMaterial({{color:0xf472b6,transparent:true,opacity:0.55}}));blush.scale.set(1.2,0.6,0.3);blush.position.set(ex*1.6,1.33,0.21);pihu.add(blush);
+          }});
+          [-0.21,0.21].forEach(ax=>{{const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.42,12),skin);arm.position.set(ax,0.96,0.02);arm.rotation.z=ax>0?-0.18:0.18;pihu.add(arm);}});
+                 const act="{action_state}";
+          let sleeping=false;
+          if(act.includes("Sleeping")){{pihu.position.set(-3.5,0.72,-2.1);pihu.rotation.z=Math.PI/2;pihu.rotation.y=Math.PI/2;sleeping=true;}}
+          else if(act.includes("desk")){{pihu.position.set(-0.4,0.12,-2.05);pihu.rotation.y=Math.PI;}}
+          else if(act.includes("Porsche")){{pihu.position.set(1.7,0.12,1.5);pihu.rotation.y=1.1;}}
+          else{{pihu.position.set(-2.0,0.12,0.7);pihu.rotation.y=0.35;}}
+          scene.add(pihu);
+
+          if({str(porsche_parked).lower()}){{
+            const gt3=new THREE.Group();gt3.position.set(3.45,0.12,0.25);gt3.rotation.y=-0.22;
+            const pinkPaint=new THREE.MeshPhysicalMaterial({{color:0xf9a8d4,metalness:0.35,roughness:0.10,clearcoat:1.0,clearcoatRoughness:0.04}});
+            const carbonMat=new THREE.MeshStandardMaterial({{color:0x111827,metalness:0.65,roughness:0.25}});
+            const shape=new THREE.Shape();
+            shape.moveTo(-1.88,0.16);
+            shape.quadraticCurveTo(-1.95,0.50,-1.56,0.58);
+            shape.lineTo(-0.92,0.62);
+            shape.quadraticCurveTo(-0.34,1.05,0.34,1.00);
+            shape.quadraticCurveTo(0.88,0.64,1.65,0.52);
+            shape.quadraticCurveTo(1.96,0.44,1.94,0.18);
+            shape.lineTo(1.84,0.12);shape.lineTo(-1.80,0.12);shape.closePath();
+
+            const bodyGeo=new THREE.ExtrudeGeometry(shape,{{steps:3,depth:1.30,bevelEnabled:true,bevelThickness:0.16,bevelSize:0.12,bevelSegments:10}});
+            bodyGeo.center();
+            const bodyMesh=new THREE.Mesh(bodyGeo,pinkPaint);bodyMesh.position.y=0.58;bodyMesh.castShadow=true;gt3.add(bodyMesh);
+
+            [-0.72,0.72].forEach(fz=>{{
+              const fender=new THREE.Mesh(new THREE.SphereGeometry(0.48,20,16),pinkPaint);
+              fender.scale.set(1.45,0.65,0.42);fender.position.set(-1.12,0.44,fz);gt3.add(fender);
+            }});
+            const splitter=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.05,1.56),carbonMat);splitter.position.set(1.84,0.18,0);gt3.add(splitter);
+
+            const glassRoof=new THREE.Mesh(new THREE.SphereGeometry(0.68,28,20),new THREE.MeshPhysicalMaterial({{color:0x0f172a,metalness:0.2,roughness:0.04,clearcoat:1.0}}));
+            glassRoof.scale.set(1.38,0.52,0.92);glassRoof.position.set(-0.08,0.88,0);gt3.add(glassRoof);
+
+            const wingBlade=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.05,1.54),carbonMat);wingBlade.position.set(-1.70,1.16,0);wingBlade.rotation.z=0.09;gt3.add(wingBlade);
+            [-0.77,0.77].forEach(ez=>{{const ep=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.24,0.04),pinkPaint);ep.position.set(-1.70,1.16,ez);gt3.add(ep);}});
+            [-0.42,0.42].forEach(sz=>{{const pylon=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.36,0.05),carbonMat);pylon.position.set(-1.64,0.96,sz);gt3.add(pylon);}});
+
+            [-0.48,0.48].forEach(hz=>{{
+              const hl=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,16),new THREE.MeshBasicMaterial({{color:0xfef9c3}}));
+              hl.scale.set(1.35,0.72,0.9);hl.position.set(1.80,0.54,hz);gt3.add(hl);
+            }});
+            const tailBar=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,1.36),new THREE.MeshBasicMaterial({{color:0xf43f5e}}));
+            tailBar.position.set(-1.92,0.62,0);gt3.add(tailBar);
+
+            const wheels=[[-1.12,0.29,0.74],[1.15,0.29,0.74],[-1.12,0.29,-0.74],[1.15,0.29,-0.74]];
+            wheels.forEach(w=>{{
+              const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.31,0.25,32),new THREE.MeshStandardMaterial({{color:0x090d16,roughness:0.42}}));
+              tire.rotation.x=Math.PI/2;tire.position.set(...w);gt3.add(tire);
+              const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.21,0.26,24),new THREE.MeshStandardMaterial({{color:0x475569,metalness:0.9,roughness:0.15}}));
+              rim.rotation.x=Math.PI/2;rim.position.set(...w);gt3.add(rim);
+              const lock=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.27,12),new THREE.MeshBasicMaterial({{color:0xf472b6}}));
+              lock.rotation.x=Math.PI/2;lock.position.set(...w);gt3.add(lock);
+            }});
+            scene.add(gt3);
+          }}
+
+          function loop(){{
+            requestAnimationFrame(loop);
+            controls.update();
+            if(!sleeping)pihu.position.y=0.12+Math.abs(Math.sin(Date.now()*0.0045))*0.04;
+            renderer.render(scene,camera);
+          }}
+          loop();
+        }}
+        </script></body></html>"""
+        components.html(three_house_html, height=425, scrolling=False)
 
     with hc2:
         st.markdown("### 💧 Cozy Daily Trackers")
@@ -1083,8 +1095,9 @@ loop();
         for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
             st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
 
-       
-           
+          
+     
+
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
     tool = st.radio("Choose Tool", ("🔍 Live Meta Ad Library API Lead Filter", "🚀 Daily 10-Pitch Co-Pilot", "🎙️ 15s AI Voice + Enterprise Portal", "🧾 Invoice & Signature", "🎯 Direct Lead Generator"), horizontal=True)
