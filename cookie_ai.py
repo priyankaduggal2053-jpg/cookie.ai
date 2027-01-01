@@ -897,19 +897,6 @@ elif nav == "📅 6. Business Calendar":
         )
         scene_seed = abs(hash(f"{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}")) % 99999
         scene_img_url = f"https://pollinations.ai{scene_prompt}?width=1024&height=576&nologo=true&seed={scene_seed}"
-        <script>
-        (function(){
-          const s = document.createElement('script');
-          s.src = 'https://cdnjs.' + 'https://cloudflare.com';
-          s.onload = () => initPihu3D();
-          document.head.appendChild(s);
-        })();
-        function initPihu3D(){
-        ```
-And right before `</script></body></html>` (`at the bottom of three_house_html`), add **`}`** to close `function initPihu3D()`.
-
-### Or Paste the Complete `three_house_html` Block (`Zero Cutoffs, Self-Loading Three.js`)
-```python
         three_house_html = f"""
         <!DOCTYPE html><html><head><style>
         *{{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}}
@@ -933,7 +920,7 @@ And right before `</script></body></html>` (`at the bottom of three_house_html`)
         <script>
         (function(){{
           const s=document.createElement('script');
-          s.src='https://cdnjs.'+'https://cloudflare.com';
+          s.src='https://jsdelivr.net';
           s.onload=()=>initPihu3D();
           document.head.appendChild(s);
         }})();
