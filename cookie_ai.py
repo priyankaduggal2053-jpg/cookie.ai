@@ -897,7 +897,19 @@ elif nav == "📅 6. Business Calendar":
         )
         scene_seed = abs(hash(f"{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}")) % 99999
         scene_img_url = f"https://pollinations.ai{scene_prompt}?width=1024&height=576&nologo=true&seed={scene_seed}"
+        <script>
+        (function(){
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.' + 'https://cloudflare.com';
+          s.onload = () => initPihu3D();
+          document.head.appendChild(s);
+        })();
+        function initPihu3D(){
+        ```
+And right before `</script></body></html>` (`at the bottom of three_house_html`), add **`}`** to close `function initPihu3D()`.
 
+### Or Paste the Complete `three_house_html` Block (`Zero Cutoffs, Self-Loading Three.js`)
+```python
         three_house_html = f"""
         <!DOCTYPE html><html><head><style>
         *{{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}}
@@ -906,9 +918,7 @@ elif nav == "📅 6. Business Calendar":
         #pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.88);backdrop-filter:blur(10px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap;z-index:10}}
         .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.1);color:#fbcfe8}}
         .pill.active{{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}}
-        </style>
-        <script src="https://unpkg.com"></script>
-        </head><body>
+        </style></head><body>
         <div id="hud">
           <div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div>
           <div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:36]} • Drag to rotate</div>
@@ -921,6 +931,13 @@ elif nav == "📅 6. Business Calendar":
           <span class="pill">💻 {house['focus']}m</span>
         </div>
         <script>
+        (function(){{
+          const s=document.createElement('script');
+          s.src='https://cdnjs.'+'https://cloudflare.com';
+          s.onload=()=>initPihu3D();
+          document.head.appendChild(s);
+        }})();
+        function initPihu3D(){{
         const scene=new THREE.Scene();scene.background=new THREE.Color(0x24161d);
         const camera=new THREE.PerspectiveCamera(35,window.innerWidth/window.innerHeight,0.1,100);
         const rv="{room_view}";
@@ -941,30 +958,23 @@ elif nav == "📅 6. Business Calendar":
         const sun=new THREE.DirectionalLight(0xfff0f5,0.85);sun.position.set(-6,10,6);sun.castShadow=true;scene.add(sun);
 
         const room=new THREE.Group();scene.add(room);
-        // Warm Hardwood Floor & Garage Concrete Pad
         const floor=new THREE.Mesh(new THREE.BoxGeometry(7.6,0.3,7.6),new THREE.MeshStandardMaterial({{color:0x8c583a,roughness:0.5}}));
         floor.receiveShadow=true;room.add(floor);
-        // Pastel Walls
         const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.65}});
         const wBack=new THREE.Mesh(new THREE.BoxGeometry(7.6,4.2,0.25),wallMat);wBack.position.set(0,2.1,-3.68);wBack.receiveShadow=true;room.add(wBack);
         const wLeft=new THREE.Mesh(new THREE.BoxGeometry(0.25,4.2,7.6),wallMat);wLeft.position.set(-3.68,2.1,0);wLeft.receiveShadow=true;room.add(wLeft);
-        // Fairy Lights
         for(let i=-3.2;i<=3.2;i+=0.55){{
           const b=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,10),new THREE.MeshBasicMaterial({{color:0xfff3b0}}));
           b.position.set(i,3.85,-3.5);room.add(b);
         }}
-        // Fluffy Pastel Rug
         const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,0.05,36),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.9}}));
         rug.position.set(-0.3,0.18,0.3);rug.receiveShadow=true;room.add(rug);
-        // Plush Bed + Pillows
         const bed=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.55,1.7),new THREE.MeshStandardMaterial({{color:0xffffff}}));bed.position.set(-2.1,0.42,-2.4);bed.castShadow=true;room.add(bed);
         const duvet=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.58,1.74),new THREE.MeshStandardMaterial({{color:0xf472b6}}));duvet.position.set(-1.75,0.44,-2.4);room.add(duvet);
         const pillow=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.22,1.1),new THREE.MeshStandardMaterial({{color:0xffe4e6}}));pillow.position.set(-2.9,0.75,-2.4);room.add(pillow);
-        // Vanity Desk + Glowing Pink MacBook
         const desk=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.12,0.95),new THREE.MeshStandardMaterial({{color:0xfef3c7}}));desk.position.set(1.6,1.05,-2.8);desk.castShadow=true;room.add(desk);
         const mac=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.42,0.05),new THREE.MeshStandardMaterial({{color:0xf472b6,emissive:0x831843,emissiveIntensity:0.4}}));mac.position.set(1.6,1.32,-2.8);room.add(mac);
 
-        // Detailed 3D Girl Character (Pihu) in Pastel Pink Outfit
         const girl=new THREE.Group();
         const skinMat=new THREE.MeshStandardMaterial({{color:0xffdbac,roughness:0.4}});
         const dressMat=new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.35}});
@@ -984,7 +994,6 @@ elif nav == "📅 6. Business Calendar":
         else{{girl.position.set(-0.3,0.15,0.3);}}
         room.add(girl);
 
-        // Sculpted 3D Pastel Pink Porsche GT3 RS
         if({str(porsche_parked).lower()}){{
           const car=new THREE.Group();car.position.set(1.85,0.22,1.85);car.rotation.y=-0.45;
           const pMat=new THREE.MeshStandardMaterial({{color:0xf9a8d4,metalness:0.55,roughness:0.18}});
@@ -1012,10 +1021,13 @@ elif nav == "📅 6. Business Calendar":
           renderer.render(scene,camera);
         }}
         animate();
+        }}
         </script></body></html>"""
-        components.html(three_house_html, height=395, scrolling=False)
+```
 
 
+     
+       
 
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
