@@ -5,4 +5,7 @@ fpdf2
 python-docx
 Pillow
 groq
+requests
+qrcode[pil]
+
 
