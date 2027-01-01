@@ -889,84 +889,157 @@ elif nav == "📅 6. Business Calendar":
             house["action"] = "Standing proudly beside her glossy Pastel Pink Porsche GT3 RS"
             save_memory(st.session_state.memory)
             st.rerun()
-        action_state = house.get("action", "Chill on Rug")
-        ai_3d_b64 = ""
-        if api_key:
-            cache_key = f"pihu_img_{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}"
-            if cache_key not in st.session_state:
-                try:
-                    gclient = genai.Client(api_key=api_key.strip())
-                    car_txt = "and a separate glass-walled modern garage driveway on the right with a realistic glossy Pastel Pink Porsche 911 GT3 RS sports car with carbon swan-neck rear wing" if porsche_parked else "and a cozy pastel flower patio on the right"
-                    p_img = f"Isometric 3D dollhouse diorama cutaway, warm cozy luxury bedroom with fairy lights, arched window, plush pink bed, vanity desk with MacBook, cute stylized 3D girl with long dark hair in {outfit_pick} {action_state}, {car_txt}, Unreal Engine 5 cozy game art style, warm golden lighting, ultra detailed"
-                    res_img = gclient.models.generate_content(
-                        model="gemini-2.5-flash-image",
-                        contents=p_img,
-                        config=types.GenerateContentConfig(response_modalities=["IMAGE"])
-                    )
-                    img_bytes = next(p.inline_data.data for p in res_img.candidates[0].content.parts if p.inline_data)
-                    st.session_state[cache_key] = base64.b64encode(img_bytes).decode("utf-8")
-                except Exception as img_err:
-                    st.warning(f"3D Room Render note: {img_err}")
-                    st.session_state[cache_key] = ""
+           action_state = house.get("action", "Chill on Rug")
+        three_house_html = f"""<!DOCTYPE html><html><head><style>
+        *{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}
+        body{{background:radial-gradient(circle at 50% 30%,#3b222f,#170d12);height:395px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
+        #hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.82);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);z-index:10}}
+        #pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.88);backdrop-filter:blur(10px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap;z-index:10}}
+        .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.1);color:#fbcfe8}}
+        .pill.active{{background:linear-gradient(90deg,#ec4899,#f472b6);color:#fff}}
+        </style></head><body>
+        <div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:36]} • Drag to orbit</div></div>
+        <div id="pills"><span class="pill active">🏠 {room_view.split()[0]}</span><span class="pill">👗 {outfit_pick.split()[0]} Pink</span><span class="pill">🏎️ {'emergency services GT3 RS in Garage' if porsche_parked else 'Garage Open'}</span><span class="pill">💧 {house['water']}/8</span><span class="pill">💻 {house['focus']}m</span></div>
+        <script>
+        (function(){{
+          const s=document.createElement('script');
+          s.src='https://cdn.jsdelivr.'+'net/npm/three@0.128.0/build/three.min.js';
+          s.onload=()=>buildVilla();
+          document.head.appendChild(s);
+        }})();
+        function buildVilla(){{
+          const scene=new THREE.Scene();
+          const camera=new THREE.PerspectiveCamera(32,window.innerWidth/window.innerHeight,0.1,100);
+          const rv="{room_view}";
+          if(rv.includes("Closet"))camera.position.set(3.5,4.8,6.5);
+          else if(rv.includes("Porsche"))camera.position.set(10.5,4.2,8.5);
+          else if(rv.includes("Desk"))camera.position.set(4.5,5.2,5.0);
+          else camera.position.set(13.5,9.8,13.5);
+          camera.lookAt(0.5,1.0,0);
 
-                    st.session_state[cache_key] = ""
-            ai_3d_b64 = st.session_state.get(cache_key, "")
+          const renderer=new THREE.WebGLRenderer({{antialias:true,alpha:true}});
+          renderer.setSize(window.innerWidth,window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+          renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+          renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+          document.body.appendChild(renderer.domElement);
 
-        if ai_3d_b64:
-            three_house_html = f"""<!DOCTYPE html><html><head><style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}body{{height:390px;overflow:hidden;border-radius:24px;position:relative;background:#1f1419}}img{{width:100%;height:100%;object-fit:cover}}#hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.78);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);color:#fff}}#pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.85);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;color:#fbcfe8}}</style></head><body><img src="data:image/png;base64,{ai_3d_b64}"/><div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:36]}</div></div><div id="pills"><span>🏠 {room_view.split()[0]}</span><span>•</span><span>🏎️ {'GT3 RS in Driveway' if porsche_parked else 'Patio'}</span><span>•</span><span>💧 {house['water']}/8</span><span>•</span><span>💻 {house['focus']}m</span></div></body></html>"""
-        else:
-            three_house_html = f"""<!DOCTYPE html><html><head><style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}body{{background:radial-gradient(circle at 35% 40%,#3b2430,#1a1015);height:390px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}#hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.82);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5)}}#tip{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(24,14,19,0.88);padding:7px 16px;border-radius:99px;border:1px solid rgba(244,114,182,0.5);font-size:11px;color:#fbcfe8;white-space:nowrap}}</style></head><body><div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">Paste your Gemini API key in the left sidebar for 4K 3D Pixar House + Porsche GT3 RS!</div></div><svg viewBox="0 0 820 390" width="100%" height="390"><defs><linearGradient id="carPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbcfe8"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs><rect x="35" y="65" width="380" height="260" rx="22" fill="{house['wall']}" stroke="#f472b6" stroke-width="3"/><rect x="55" y="85" width="340" height="165" rx="14" fill="#fff1f2"/><rect x="55" y="250" width="340" height="55" rx="8" fill="#9c6644"/><rect x="75" y="165" width="125" height="75" rx="12" fill="#fff" stroke="#f472b6" stroke-width="2"/><rect x="115" y="165" width="85" height="75" rx="12" fill="#f472b6"/><rect x="275" y="175" width="100" height="65" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><rect x="305" y="138" width="42" height="30" rx="5" fill="#1e1b4b" stroke="#ec4899" stroke-width="2"/><circle cx="235" cy="182" r="14" fill="#ffdbac"/><path d="M221 180 Q235 158 249 180 L252 215 L218 215 Z" fill="#23120b"/><path d="M222 196 L248 196 L255 242 L215 242 Z" fill="{house['outfit']}"/><rect x="435" y="110" width="350" height="215" rx="22" fill="rgba(255,255,255,0.06)" stroke="#f472b6" stroke-width="2" stroke-dasharray="6 4"/><text x="455" y="138" fill="#fbcfe8" font-size="12" font-weight="800">GLASS GARAGE &amp; DRIVEWAY</text><rect x="450" y="285" width="320" height="24" rx="8" fill="#374151"/>{'<g transform="translate(475,195)"><path d="M28 52 L22 26 M46 52 L42 26" stroke="#9d174d" stroke-width="4" stroke-linecap="round"/><rect x="8" y="20" width="48" height="8" rx="4" fill="#f472b6"/><path d="M18 68 Q22 44 76 40 Q128 18 182 40 Q236 44 256 64 L254 78 L14 78 Z" fill="url(#carPink)" stroke="#be185d" stroke-width="2.5"/><path d="M84 41 Q130 22 174 41 L80 46 Z" fill="#1e1b4b"/><ellipse cx="242" cy="56" rx="9" ry="6" fill="#fef08a"/><circle cx="64" cy="78" r="22" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="64" cy="78" r="10" fill="#fbcfe8"/><circle cx="204" cy="78" r="22" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="204" cy="78" r="10" fill="#fbcfe8"/><text x="115" y="66" fill="#831843" font-size="11" font-weight="900">GT3 RS</text></g>' if porsche_parked else ''}</svg><div id="tip">Paste Gemini API Key in Sidebar for 4K 3D Diorama • GT3 RS Parked in Separate Glass Garage ✨</div></body></html>"""
+          scene.add(new THREE.AmbientLight(0xffe4ef,0.85));
+          const key=new THREE.DirectionalLight(0xfff5f8,1.1);key.position.set(-7,13,9);key.castShadow=true;scene.add(key);
+          const fairy=new THREE.PointLight(0xffb3d9,1.3,18);fairy.position.set(-2.5,4.2,-2.2);scene.add(fairy);
+          const garageSpot=new THREE.SpotLight(0xffffff,1.4,18,0.6,0.5);garageSpot.position.set(3.8,6.5,2.5);garageSpot.target.position.set(3.6,0,0.4);scene.add(garageSpot);scene.add(garageSpot.target);
+
+          const villa=new THREE.Group();scene.add(villa);
+          const bedFloor=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.32,6.8),new THREE.MeshStandardMaterial({{color:0xa47148,roughness:0.45}}));
+          bedFloor.position.set(-2.4,0,0);bedFloor.receiveShadow=true;villa.add(bedFloor);
+          const garFloor=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.32,6.8),new THREE.MeshStandardMaterial({{color:0x374151,roughness:0.35,metalness:0.2}}));
+          garFloor.position.set(3.2,0,0);garFloor.receiveShadow=true;villa.add(garFloor);
+
+          const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.65}});
+          const wBack=new THREE.Mesh(new THREE.BoxGeometry(11.2,4.1,0.24),wallMat);wBack.position.set(0.4,2.05,-3.3);wBack.receiveShadow=true;villa.add(wBack);
+          const wLeft=new THREE.Mesh(new THREE.BoxGeometry(0.24,4.1,6.8),wallMat);wLeft.position.set(-5.5,2.05,0);wLeft.receiveShadow=true;villa.add(wLeft);
+          const glassDiv=new THREE.Mesh(new THREE.BoxGeometry(0.12,3.9,6.6),new THREE.MeshPhysicalMaterial({{color:0xfbcfe8,transparent:true,opacity:0.25,roughness:0.05}}));
+          glassDiv.position.set(0.8,2.0,0);villa.add(glassDiv);
+
+          for(let i=-5.0;i<=0.4;i+=0.55){{
+            const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,12),new THREE.MeshBasicMaterial({{color:0xfef08a}}));
+            bulb.position.set(i,3.82,-3.12);villa.add(bulb);
+          }}
+          const mirror=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.65,0.08,32),new THREE.MeshStandardMaterial({{color:0xe0f2fe,metalness:0.9,roughness:0.05}}));
+          mirror.rotation.x=Math.PI/2;mirror.position.set(-4.3,2.1,-3.14);villa.add(mirror);
+
+          const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,0.04,40),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.95}}));
+          rug.position.set(-2.2,0.18,0.6);rug.receiveShadow=true;villa.add(rug);
+          const bed=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.52,1.85),new THREE.MeshStandardMaterial({{color:0xffffff}}));
+          bed.position.set(-3.8,0.42,-2.1);bed.castShadow=true;villa.add(bed);
+          const duvet=new THREE.Mesh(new THREE.BoxGeometry(1.85,0.56,1.88),new THREE.MeshStandardMaterial({{color:0xf472b6}}));
+          duvet.position.set(-3.45,0.44,-2.1);villa.add(duvet);
+          [-2.55,-1.65].forEach(pz=>{{const pil=new THREE.Mesh(new THREE.SphereGeometry(0.32,16,12),new THREE.MeshStandardMaterial({{color:0xffe4e6}}));pil.scale.set(0.8,0.45,1.3);pil.position.set(-4.65,0.75,pz);villa.add(pil);}});
+
+          const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,0.9),new THREE.MeshStandardMaterial({{color:0xfef3c7}}));desk.position.set(-0.6,1.08,-2.65);desk.castShadow=true;villa.add(desk);
+          const mac=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.42,0.04),new THREE.MeshStandardMaterial({{color:0xf472b6,emissive:0x9d174d,emissiveIntensity:0.35}}));mac.position.set(-0.6,1.35,-2.68);villa.add(mac);
+
+          const pihu=new THREE.Group();
+          const skin=new THREE.MeshStandardMaterial({{color:0xffdbac,roughness:0.38}});
+          const dress=new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.35}});
+          const hair=new THREE.MeshStandardMaterial({{color:0x1f110b,roughness:0.45}});
+          [-0.09,0.09].forEach(lx=>{{
+            const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.045,0.48,12),skin);leg.position.set(lx,0.28,0);pihu.add(leg);
+            const shoe=new THREE.Mesh(new THREE.SphereGeometry(0.075,12,12),new THREE.MeshStandardMaterial({{color:0xffffff}}));shoe.scale.set(0.9,0.6,1.5);shoe.position.set(lx,0.06,0.03);pihu.add(shoe);
+          }});
+          const skirt=new THREE.Mesh(new THREE.ConeGeometry(0.36,0.48,24),dress);skirt.position.y=0.66;pihu.add(skirt);
+          const bodice=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.17,0.38,16),dress);bodice.position.y=0.98;pihu.add(bodice);
+          const head=new THREE.Mesh(new THREE.SphereGeometry(0.24,28,28),skin);head.position.y=1.38;pihu.add(head);
+          const hairCap=new THREE.Mesh(new THREE.SphereGeometry(0.255,28,28),hair);hairCap.position.set(0,1.42,-0.03);pihu.add(hairCap);
+          const hairFlow=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.30,0.78,22),hair);hairFlow.position.set(0,1.10,-0.09);pihu.add(hairFlow);
+          [-0.08,0.08].forEach(ex=>{{
+            const eye=new THREE.Mesh(new THREE.SphereGeometry(0.032,12,12),new THREE.MeshBasicMaterial({{color:0x111827}}));eye.position.set(ex,1.39,0.22);pihu.add(eye);
+            const glint=new THREE.Mesh(new THREE.SphereGeometry(0.011,8,8),new THREE.MeshBasicMaterial({{color:0xffffff}}));glint.position.set(ex+0.01,1.40,0.245);pihu.add(glint);
+          }});
+          [-0.21,0.21].forEach(ax=>{{const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.42,12),skin);arm.position.set(ax,0.96,0.02);arm.rotation.z=ax>0?-0.18:0.18;pihu.add(arm);}});
+          const act="{action_state}";
+          let targetPos=new THREE.Vector3(-2.2,0.16,0.6),targetRotY=0.35,sleeping=false;
+          if(act.includes("Sleeping")){{targetPos.set(-3.7,0.82,-2.1);sleeping=true;}}
+          else if(act.includes("desk")){{targetPos.set(-0.6,0.16,-2.05);targetRotY=Math.PI;}}
+          else if(act.includes("Porsche")){{targetPos.set(1.55,0.16,1.4);targetRotY=1.2;}}
+          pihu.position.copy(targetPos);
+          if(sleeping){{pihu.rotation.z=Math.PI/2;pihu.rotation.y=Math.PI/2;}}else{{pihu.rotation.y=targetRotY;}}
+          villa.add(pihu);
+
+          if({str(porsche_parked).lower()}){{
+            const gt3=new THREE.Group();gt3.position.set(3.25,0.16,0.35);gt3.rotation.y=-0.18;
+            const shape=new THREE.Shape();
+            shape.moveTo(-1.85,0.18);
+            shape.quadraticCurveTo(-1.92,0.48,-1.55,0.56);
+            shape.lineTo(-0.95,0.60);
+            shape.quadraticCurveTo(-0.35,1.02,0.32,0.98);
+            shape.quadraticCurveTo(0.85,0.64,1.62,0.52);
+            shape.quadraticCurveTo(1.94,0.44,1.92,0.20);
+            shape.lineTo(1.82,0.14);shape.lineTo(-1.78,0.14);shape.closePath();
+
+            const extrudeOpts={{steps:2,depth:1.28,bevelEnabled:true,bevelThickness:0.14,bevelSize:0.10,bevelSegments:8}};
+            const bodyGeo=new THREE.ExtrudeGeometry(shape,extrudeOpts);bodyGeo.center();
+            const pinkPaint=new THREE.MeshPhysicalMaterial({{color:0xf9a8d4,metalness:0.35,roughness:0.14,clearcoat:1.0,clearcoatRoughness:0.06}});
+            const bodyMesh=new THREE.Mesh(bodyGeo,pinkPaint);bodyMesh.position.y=0.58;bodyMesh.castShadow=true;gt3.add(bodyMesh);
+
+            const glassRoof=new THREE.Mesh(new THREE.SphereGeometry(0.68,24,18),new THREE.MeshPhysicalMaterial({{color:0x111827,metalness:0.2,roughness:0.05,clearcoat:1.0}}));
+            glassRoof.scale.set(1.35,0.52,0.92);glassRoof.position.set(-0.08,0.86,0);gt3.add(glassRoof);
+
+            const wingBlade=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.05,1.48),new THREE.MeshStandardMaterial({{color:0x111827,metalness:0.6}}));
+            wingBlade.position.set(-1.68,1.12,0);wingBlade.rotation.z=0.08;gt3.add(wingBlade);
+            const wingEndL=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.22,0.04),pinkPaint);wingEndL.position.set(-1.68,1.12,0.74);gt3.add(wingEndL);
+            const wingEndR=wingEndL.clone();wingEndR.position.z=-0.74;gt3.add(wingEndR);
+            [-0.42,0.42].forEach(sz=>{{const pylon=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.34,0.05),new THREE.MeshStandardMaterial({{color:0x111827}}));pylon.position.set(-1.62,0.94,sz);gt3.add(pylon);}});
+
+            [-0.48,0.48].forEach(hz=>{{
+              const hl=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,16),new THREE.MeshBasicMaterial({{color:0xfef9c3}}));
+              hl.scale.set(1.3,0.7,0.9);hl.position.set(1.78,0.54,hz);gt3.add(hl);
+            }});
+
+            [[-1.12,0.28,0.72],[1.15,0.28,0.72],[-1.12,0.28,-0.72],[1.15,0.28,-0.72]].forEach(w=>{{
+              const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.30,0.24,28),new THREE.MeshStandardMaterial({{color:0x0f172a,roughness:0.45}}));
+              tire.rotation.x=Math.PI/2;tire.position.set(...w);gt3.add(tire);
+              const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.20,0.25,20),new THREE.MeshStandardMaterial({{color:0x334155,metalness:0.85}}));
+              rim.rotation.x=Math.PI/2;rim.position.set(...w);gt3.add(rim);
+              const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.26,12),new THREE.MeshBasicMaterial({{color:0xf472b6}}));
+              cap.rotation.x=Math.PI/2;cap.position.set(...w);gt3.add(cap);
+            }});
+            villa.add(gt3);
+          }}
+
+          let drag=false,px=0;
+          window.onpointerdown=e=>{{drag=true;px=e.clientX}};
+          window.onpointerup=()=>drag=false;
+          window.onpointermove=e=>{{if(drag){{villa.rotation.y+=(e.clientX-px)*0.008;px=e.clientX}}}};
+          function loop(){{
+            requestAnimationFrame(loop);
+            if(!sleeping)pihu.position.y=0.16+Math.abs(Math.sin(Date.now()*0.0045))*0.04;
+            renderer.render(scene,camera);
+          }}
+          loop();
+        }}
+        </script></body></html>"""
         components.html(three_house_html, height=395, scrolling=False)
-
-    with hc2:
-        st.markdown("### 💧 Cozy Daily Trackers")
-        house["water"] = st.slider("Water Glasses 💧", 0, 8, house.get("water", 4))
-        house["move"] = st.slider("Move (mins) 🩰", 0, 90, house.get("move", 15), step=5)
-        house["focus"] = st.slider("Focus (mins) 💻", 0, 180, house.get("focus", 45), step=15)
-        house["read"] = st.slider("Read (pages) 📖", 0, 50, house.get("read", 10))
-        save_memory(st.session_state.memory)
-
-    today = datetime.date.today()
-    cal_c1, cal_c2 = st.columns([0.4, 0.6])
-    with cal_c1, st.form("biz_cal_form", clear_on_submit=True):
-        ev_date = st.date_input("Date", value=today)
-        ev_title = st.text_input("Client / Deliverable", placeholder="e.g., QUINN East Patel Nagar QR + Reels Launch")
-        ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Enterprise OS Deployment", "Closer Payout / Commission", "Agency Partner Call"))
-        ev_amt = st.number_input("Deal Value ($ or ₹)", min_value=0.0, value=6500.0, step=100.0)
-        ev_notes = st.text_input("Notes / Closer Name")
-        if st.form_submit_button("Save to Business Calendar 📅✨", type="primary", use_container_width=True) and ev_title.strip():
-            t6_mem["events"].append({"id": str(uuid.uuid4())[:8], "date": str(ev_date), "title": ev_title.strip(), "category": ev_cat, "amount": ev_amt, "notes": ev_notes.strip()})
-            save_memory(st.session_state.memory)
-            st.rerun()
-    with cal_c2:
-        for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
-            st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
-
-        action_state = house.get("action", "Chill on Rug")
-        car_clause = "with a hyper-detailed glossy Pastel Pink Porsche 911 GT3 RS with carbon rear swan-neck wing and black rims parked in the glass-walled attached garage" if porsche_parked else "with a cozy indoor garden patio"
-        scene_prompt = urllib.request.quote(
-            f"3D isometric cutaway cozy luxury bedroom and garage diorama, warm fairy lights, plush canopy bed, vanity desk with pink MacBook, {wall_pick} aesthetic, cute stylized 3D girl character with long dark hair wearing {outfit_pick} {action_state}, {car_clause}, Pixar Unreal Engine 5 cozy game render, soft warm studio lighting, ultra detailed 8k"
-        )
-        scene_seed = abs(hash(f"{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}")) % 99999
-        scene_img_url = f"https://pollinations.ai{scene_prompt}?width=1024&height=576&nologo=true&seed={scene_seed}"
-        ai_3d_b64 = ""
-        if api_key:
-            cache_key = f"pihu_img_{wall_pick}_{outfit_pick}_{action_state}_{porsche_parked}"
-            if cache_key not in st.session_state:
-                try:
-                    gclient = genai.Client(api_key=api_key.strip())
-                    car_txt = "and a separate glass-walled modern garage driveway on the right with a realistic glossy Pastel Pink Porsche 911 GT3 RS sports car with carbon swan-neck rear wing" if porsche_parked else "and a cozy pastel flower patio on the right"
-                    p_img = f"Isometric 3D dollhouse diorama cutaway, warm cozy luxury bedroom with fairy lights, arched window, plush pink bed, vanity desk with MacBook, cute stylized 3D girl with long dark hair in {outfit_pick} {action_state}, {car_txt}, Unreal Engine 5 cozy game art style, warm golden lighting, ultra detailed"
-                    res_img = gclient.models.generate_images(model="imagen-3.0-generate-002", prompt=p_img, config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="16:9"))
-                    st.session_state[cache_key] = base64.b64encode(res_img.generated_images[0].image.image_bytes).decode("utf-8")
-                except Exception:
-                    st.session_state[cache_key] = ""
-            ai_3d_b64 = st.session_state.get(cache_key, "")
-
-        if ai_3d_b64:
-            three_house_html = f"""<!DOCTYPE html><html><head><style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}body{{height:390px;overflow:hidden;border-radius:24px;position:relative;background:#1f1419}}img{{width:100%;height:100%;object-fit:cover}}#hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.78);backdrop-filter:blur(10px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);color:#fff}}#pills{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(24,14,19,0.85);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;color:#fbcfe8}}</style></head><body><img src="data:image/png;base64,{ai_3d_b64}"/><div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">{outfit_pick} • {action_state[:36]}</div></div><div id="pills"><span>🏠 {room_view.split()[0]}</span><span>•</span><span>🏎️ {'GT3 RS in Driveway' if porsche_parked else 'Patio'}</span><span>•</span><span>💧 {house['water']}/8</span><span>•</span><span>💻 {house['focus']}m</span></div></body></html>"""
-        else:
-            three_house_html = f"""<!DOCTYPE html><html><head><style>*{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}body{{background:radial-gradient(circle at 35% 40%,#3b2430,#1a1015);height:390px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}#hud{{position:absolute;top:14px;left:16px;background:rgba(24,14,19,0.82);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5)}}#tip{{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(24,14,19,0.88);padding:7px 16px;border-radius:99px;border:1px solid rgba(244,114,182,0.5);font-size:11px;color:#fbcfe8;white-space:nowrap}}</style></head><body><div id="hud"><div style="font-weight:900;font-size:15px;">Pihu's 3D Place ✨</div><div style="font-size:11px;color:#fbcfe8;">Paste your Gemini API key in the left sidebar for 4K 3D Pixar House + Porsche GT3 RS!</div></div><svg viewBox="0 0 820 390" width="100%" height="390"><defs><linearGradient id="carPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbcfe8"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs><rect x="35" y="65" width="380" height="260" rx="22" fill="{house['wall']}" stroke="#f472b6" stroke-width="3"/><rect x="55" y="85" width="340" height="165" rx="14" fill="#fff1f2"/><rect x="55" y="250" width="340" height="55" rx="8" fill="#9c6644"/><rect x="75" y="165" width="125" height="75" rx="12" fill="#fff" stroke="#f472b6" stroke-width="2"/><rect x="115" y="165" width="85" height="75" rx="12" fill="#f472b6"/><rect x="275" y="175" width="100" height="65" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><rect x="305" y="138" width="42" height="30" rx="5" fill="#1e1b4b" stroke="#ec4899" stroke-width="2"/><circle cx="235" cy="182" r="14" fill="#ffdbac"/><path d="M221 180 Q235 158 249 180 L252 215 L218 215 Z" fill="#23120b"/><path d="M222 196 L248 196 L255 242 L215 242 Z" fill="{house['outfit']}"/><rect x="435" y="110" width="350" height="215" rx="22" fill="rgba(255,255,255,0.06)" stroke="#f472b6" stroke-width="2" stroke-dasharray="6 4"/><text x="455" y="138" fill="#fbcfe8" font-size="12" font-weight="800">GLASS GARAGE &amp; DRIVEWAY</text><rect x="450" y="285" width="320" height="24" rx="8" fill="#374151"/>{'<g transform="translate(475,195)"><path d="M28 52 L22 26 M46 52 L42 26" stroke="#9d174d" stroke-width="4" stroke-linecap="round"/><rect x="8" y="20" width="48" height="8" rx="4" fill="#f472b6"/><path d="M18 68 Q22 44 76 40 Q128 18 182 40 Q236 44 256 64 L254 78 L14 78 Z" fill="url(#carPink)" stroke="#be185d" stroke-width="2.5"/><path d="M84 41 Q130 22 174 41 L80 46 Z" fill="#1e1b4b"/><ellipse cx="242" cy="56" rx="9" ry="6" fill="#fef08a"/><circle cx="64" cy="78" r="22" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="64" cy="78" r="10" fill="#fbcfe8"/><circle cx="204" cy="78" r="22" fill="#111827" stroke="#f472b6" stroke-width="3"/><circle cx="204" cy="78" r="10" fill="#fbcfe8"/><text x="115" y="66" fill="#831843" font-size="11" font-weight="900">911 GT3 RS</text></g>' if porsche_parked else ''}</svg><div id="tip">Paste Gemini API Key in Sidebar for 4K 3D Diorama • GT3 RS Parked in Separate Glass Garage ✨</div></body></html>"""
 
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
