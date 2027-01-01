@@ -859,7 +859,7 @@ elif nav == "🎨 5. Coloring Books & Novels":
                 st.markdown(bk["content"][:5000])
 elif nav == "📅 6. Business Calendar":
     st.subheader("🌸 Pihu's Cozy House • Pastel Pink Porsche GT3 RS & Business Calendar (Tab 6 Memory)")
-    house = t6_mem.setdefault("house", {"wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10})
+    house = t6_mem.setdefault("house", {"wall": "#fbcfe8", "outfit": "#ec4899", "porsche": True, "water": 4, "move": 15, "focus": 45, "read": 10, "action": "Chill on Rug"})
     hc1, hc2 = st.columns([0.62, 0.38])
     with hc1:
         rt1, rt2, rt3, rt4 = st.columns(4)
@@ -872,7 +872,6 @@ elif nav == "📅 6. Business Calendar":
         house["porsche"] = porsche_parked
         save_memory(st.session_state.memory)
 
-             action_state = house.get("action", "Chill on Rug")
         act_c1, act_c2, act_c3, act_c4 = st.columns(4)
         if act_c1.button("🚶‍♀️ Walk & Chill", use_container_width=True):
             house["action"] = "Chill on Rug"
@@ -892,7 +891,7 @@ elif nav == "📅 6. Business Calendar":
             st.rerun()
 
         action_state = house.get("action", "Chill on Rug")
-        car_clause = "with a hyper-detailed glossy Pastel Pink Porsche GT3 RS with carbon rear swan-neck wing and black rims parked in the glass-walled attached garage" if porsche_parked else "with a cozy indoor garden patio"
+        car_clause = "with a hyper-detailed glossy Pastel Pink Porsche 911 GT3 RS with carbon rear swan-neck wing and black rims parked in the glass-walled attached garage" if porsche_parked else "with a cozy indoor garden patio"
         scene_prompt = urllib.request.quote(
             f"3D isometric cutaway cozy luxury bedroom and garage diorama, warm fairy lights, plush canopy bed, vanity desk with pink MacBook, {wall_pick} aesthetic, cute stylized 3D girl character with long dark hair wearing {outfit_pick} {action_state}, {car_clause}, Pixar Unreal Engine 5 cozy game render, soft warm studio lighting, ultra detailed 8k"
         )
@@ -925,29 +924,6 @@ elif nav == "📅 6. Business Calendar":
         </body></html>"""
         components.html(three_house_html, height=395, scrolling=False)
 
-    with hc2:
-        st.markdown("### 💧 Cozy Daily Trackers")
-        house["water"] = st.slider("Water Glasses 💧", 0, 8, house.get("water", 4))
-        house["move"] = st.slider("Move (mins) 🩰", 0, 90, house.get("move", 15), step=5)
-        house["focus"] = st.slider("Focus (mins) 💻", 0, 180, house.get("focus", 45), step=15)
-        house["read"] = st.slider("Read (pages) 📖", 0, 50, house.get("read", 10))
-        save_memory(st.session_state.memory)
-
-    today = datetime.date.today()
-    cal_c1, cal_c2 = st.columns([0.4, 0.6])
-    with cal_c1, st.form("biz_cal_form", clear_on_submit=True):
-        ev_date = st.date_input("Date", value=today)
-        ev_title = st.text_input("Client / Deliverable", placeholder="e.g., QUINN East Patel Nagar QR + Reels Launch")
-        ev_cat = st.selectbox("Category", ("Client Build (48H Delivery)", "Enterprise OS Deployment", "Closer Payout / Commission", "Agency Partner Call"))
-        ev_amt = st.number_input("Deal Value ($ or ₹)", min_value=0.0, value=6500.0, step=100.0)
-        ev_notes = st.text_input("Notes / Closer Name")
-        if st.form_submit_button("Save to Business Calendar 📅✨", type="primary", use_container_width=True) and ev_title.strip():
-            t6_mem["events"].append({"id": str(uuid.uuid4())[:8], "date": str(ev_date), "title": ev_title.strip(), "category": ev_cat, "amount": ev_amt, "notes": ev_notes.strip()})
-            save_memory(st.session_state.memory)
-            st.rerun()
-    with cal_c2:
-        for e in sorted(t6_mem["events"], key=lambda x: x["date"]):
-            st.markdown(f"**{e['date']}** — **{e['title']}** (`{e['category']}`) • **${float(e.get('amount', 0)):,.0f}** — _{e.get('notes', '')}_")
 
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
