@@ -160,7 +160,7 @@ timeout=60,
 resp.raise_for_status()
 url = resp.text.strip()
 if not url.startswith("https://"):
-raise RuntimeError(f"Public MP4 upload failed: {url}")
+    raise RuntimeError(f"Public MP4 upload failed: {url}")
 return url
 def publish_social_safe(platform, title, caption, media_url, ig_id="", ig_token="", pin_board="", pin_token="", yt_webhook=""):
 import requests
