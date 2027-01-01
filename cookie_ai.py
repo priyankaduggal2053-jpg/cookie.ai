@@ -151,7 +151,7 @@ def upload_local_mp4_to_public_url(local_mp4_path):
     """Uploads a local MP4 rendered by Cookie to Catbox so Meta & Make.com get a direct public HTTPS .mp4 URL."""
 import requests
 with open(local_mp4_path, "rb") as f:
-resp = requests.post(
+      resp = requests.post(
 "https://catbox.moe/user/api.php",
 data={"reqtype": "fileupload"},
 files={"fileToUpload": (os.path.basename(local_mp4_path), f, "video/mp4")},
