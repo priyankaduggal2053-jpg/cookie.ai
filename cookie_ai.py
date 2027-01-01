@@ -1010,12 +1010,6 @@ elif nav == "📅 6. Business Calendar":
         animate();
         }}
         </script></body></html>"""
-```
-
-
-     
-       
-
 if nav == "💼 7. Studio Aura Suite":
     st.subheader("💼 Studio Aura Suite — Live Meta Ad Library API Filter, AI Portals, Invoices & Leads (Tab 7 Memory)")
     tool = st.radio("Choose Tool", ("🔍 Live Meta Ad Library API Lead Filter", "🚀 Daily 10-Pitch Co-Pilot", "🎙️ 15s AI Voice + Enterprise Portal", "🧾 Invoice & Signature", "🎯 Direct Lead Generator"), horizontal=True)
