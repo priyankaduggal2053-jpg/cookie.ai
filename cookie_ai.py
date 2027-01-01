@@ -891,9 +891,9 @@ elif nav == "📅 6. Business Calendar":
             st.rerun()
 
         action_state = house.get("action", "Chill on Rug")
-        three_house_html = f"""<!DOCTYPE html><html><head><style>
+                three_house_html = f"""<!DOCTYPE html><html><head><style>
         *{{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}}
-        body{{background:#140b10;height:420px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
+        body{{background:#140b10;height:435px;overflow:hidden;border-radius:24px;position:relative;color:#fff}}
         #hud{{position:absolute;top:14px;left:16px;background:rgba(20,11,16,0.82);backdrop-filter:blur(12px);padding:8px 16px;border-radius:16px;border:1px solid rgba(244,114,182,0.5);z-index:10;pointer-events:none}}
         #pills{{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(20,11,16,0.88);backdrop-filter:blur(12px);padding:6px 14px;border-radius:99px;border:1px solid rgba(244,114,182,0.45);font-size:11px;font-weight:800;white-space:nowrap;z-index:10;pointer-events:none}}
         .pill{{padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.1);color:#fbcfe8}}
@@ -917,74 +917,77 @@ elif nav == "📅 6. Business Calendar":
         function makeWoodTex(){{
           const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
           x.fillStyle='#a8744f';x.fillRect(0,0,256,256);
-          for(let i=0;i<8;i++){{x.fillStyle=i%2?'rgba(90,52,28,0.18)':'rgba(255,220,190,0.08)';x.fillRect(0,i*32,256,30);}}
+          for(let i=0;i<8;i++){{x.fillStyle=i%2?'rgba(90,52,28,0.2)':'rgba(255,220,190,0.09)';x.fillRect(0,i*32,256,30);}}
           const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,4);return t;
         }}
         function makeMarbleTex(){{
           const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
-          x.fillStyle='#1f2026';x.fillRect(0,0,256,256);
-          x.strokeStyle='rgba(244,114,182,0.16)';x.lineWidth=2;
-          for(let i=0;i<6;i++){{x.beginPath();x.moveTo(0,i*44);x.bezierCurveTo(90,i*44+22,170,i*44-22,256,i*44+10);x.stroke();}}
+          x.fillStyle='#1c1d24';x.fillRect(0,0,256,256);
+          x.strokeStyle='rgba(244,114,182,0.22)';x.lineWidth=2;
+          for(let i=0;i<7;i++){{x.beginPath();x.moveTo(0,i*40);x.bezierCurveTo(90,i*40+24,170,i*40-24,256,i*40+12);x.stroke();}}
           const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;
         }}
-               function launchVilla(){{
-          const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x140b10,0.02);
+
+        function launchVilla(){{
+          const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x140b10,0.018);
           const camera=new THREE.PerspectiveCamera(30,window.innerWidth/window.innerHeight,0.1,100);
           const rv="{room_view}";
           if(rv.includes("Closet"))camera.position.set(1.5,4.2,6.4);
-          else if(rv.includes("Porsche"))camera.position.set(9.8,3.6,7.8);
+          else if(rv.includes("Porsche"))camera.position.set(9.4,3.4,7.4);
           else if(rv.includes("Desk"))camera.position.set(3.2,4.6,4.8);
-          else camera.position.set(13.2,9.2,13.2);
+          else camera.position.set(13.0,9.0,13.0);
 
           const renderer=new THREE.WebGLRenderer({{antialias:true}});
           renderer.setSize(window.innerWidth,window.innerHeight);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
           renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-          renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
+          renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.26;
           document.body.appendChild(renderer.domElement);
 
           const controls=new THREE.OrbitControls(camera,renderer.domElement);
           controls.target.set(0.4,1.1,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.05;controls.minDistance=4;controls.maxDistance=22;
 
           scene.add(new THREE.HemisphereLight(0xffe4f0,0x2a1620,0.95));
-          const sun=new THREE.DirectionalLight(0xfff6fa,1.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-          const fairyLight=new THREE.PointLight(0xffa6d2,1.5,15);fairyLight.position.set(-3.0,3.6,-1.8);scene.add(fairyLight);
-          const carSpot=new THREE.SpotLight(0xffffff,2.0,16,0.55,0.4);carSpot.position.set(3.4,6.4,2.0);carSpot.target.position.set(3.4,0.3,0.3);scene.add(carSpot);scene.add(carSpot.target);
+          const sun=new THREE.DirectionalLight(0xfff6fa,1.25);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+          const fairyLight=new THREE.PointLight(0xffa6d2,1.6,15);fairyLight.position.set(-2.6,3.8,-1.5);scene.add(fairyLight);
+          const carSpot=new THREE.SpotLight(0xffffff,2.2,16,0.52,0.38);carSpot.position.set(3.4,6.4,2.0);carSpot.target.position.set(3.4,0.3,0.3);scene.add(carSpot);scene.add(carSpot.target);
 
           const plinth=new THREE.Mesh(new THREE.BoxGeometry(11.6,0.45,7.2),new THREE.MeshStandardMaterial({{color:0x26141d,roughness:0.6}}));
           plinth.position.set(0.3,-0.22,0);plinth.receiveShadow=true;scene.add(plinth);
-          const woodFloor=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.12,6.8),new THREE.MeshStandardMaterial({{map:makeWoodTex(),roughness:0.38}}));
+          const woodFloor=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.12,6.8),new THREE.MeshStandardMaterial({{map:makeWoodTex(),roughness:0.35}}));
           woodFloor.position.set(-2.2,0.06,0);woodFloor.receiveShadow=true;scene.add(woodFloor);
-          const marbleFloor=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.12,6.8),new THREE.MeshStandardMaterial({{map:makeMarbleTex(),roughness:0.15,metalness:0.4}}));
+          const marbleFloor=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.12,6.8),new THREE.MeshStandardMaterial({{map:makeMarbleTex(),roughness:0.12,metalness:0.45}}));
           marbleFloor.position.set(3.4,0.06,0);marbleFloor.receiveShadow=true;scene.add(marbleFloor);
 
           const wallMat=new THREE.MeshStandardMaterial({{color:"{house['wall']}",roughness:0.65}});
-          const wBack=new THREE.Mesh(new THREE.BoxGeometry(11.2,4.1,0.22),wallMat);wBack.position.set(0.3,2.1,-3.3);wBack.receiveShadow=true;scene.add(wBack);
-          const wLeft=new THREE.Mesh(new THREE.BoxGeometry(0.22,4.1,6.8),wallMat);wLeft.position.set(-5.3,2.1,0);wLeft.receiveShadow=true;scene.add(wLeft);
-          const glassWall=new THREE.Mesh(new THREE.BoxGeometry(0.08,3.95,6.6),new THREE.MeshPhysicalMaterial({{color:0xfce7f3,transparent:true,opacity:0.22,roughness:0.04}}));
+          const wBack=new THREE.Mesh(new THREE.BoxGeometry(11.2,4.2,0.22),wallMat);wBack.position.set(0.3,2.15,-3.3);wBack.receiveShadow=true;scene.add(wBack);
+          const wLeft=new THREE.Mesh(new THREE.BoxGeometry(0.22,4.2,6.8),wallMat);wLeft.position.set(-5.3,2.15,0);wLeft.receiveShadow=true;scene.add(wLeft);
+          const glassWall=new THREE.Mesh(new THREE.BoxGeometry(0.08,4.0,6.6),new THREE.MeshPhysicalMaterial({{color:0xfce7f3,transparent:true,opacity:0.22,roughness:0.04}}));
           glassWall.position.set(1.0,2.05,0);scene.add(glassWall);
 
-          for(let i=-4.9;i<=0.7;i+=0.52){{
-            const b=new THREE.Mesh(new THREE.SphereGeometry(0.065,12,12),new THREE.MeshBasicMaterial({{color:0xfef08a}}));
-            b.position.set(i,3.85,-3.14);scene.add(b);
-          }}
-          const mirrorFrame=new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.72,0.06,36),new THREE.MeshStandardMaterial({{color:0xfbbf24,metalness:0.85,roughness:0.2}}));
-          mirrorFrame.rotation.x=Math.PI/2;mirrorFrame.position.set(-4.3,2.1,-3.16);scene.add(mirrorFrame);
-          const mirrorGlass=new THREE.Mesh(new THREE.CylinderGeometry(0.64,0.64,0.07,36),new THREE.MeshStandardMaterial({{color:0xe0f2fe,metalness:0.95,roughness:0.05}}));
-          mirrorGlass.rotation.x=Math.PI/2;mirrorGlass.position.set(-4.3,2.1,-3.15);scene.add(mirrorGlass);
+          // Crystal Chandelier + Sunlit Arched Window + Pastel Bookshelf
+          const chand=new THREE.Group();chand.position.set(-2.2,3.95,0.2);
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.03,12,32),new THREE.MeshStandardMaterial({{color:0xfbbf24,metalness:0.9,roughness:0.15}}));ring.rotation.x=Math.PI/2;chand.add(ring);
+          for(let a=0;a<8;a++){{const ang=a*Math.PI/4;const drop=new THREE.Mesh(new THREE.OctahedronGeometry(0.07,0),new THREE.MeshBasicMaterial({{color:0xfef9c3}}));drop.position.set(Math.cos(ang)*0.55,-0.12,Math.sin(ang)*0.55);chand.add(drop);}}
+          scene.add(chand);
 
-          const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,0.04,40),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.95}}));
-          rug.position.set(-2.0,0.13,0.7);rug.receiveShadow=true;scene.add(rug);
-          const bedFrame=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.45,1.85),new THREE.MeshStandardMaterial({{color:0xffffff,roughness:0.4}}));
-          bedFrame.position.set(-3.6,0.34,-2.1);bedFrame.castShadow=true;scene.add(bedFrame);
-          const duvet=new THREE.Mesh(new THREE.BoxGeometry(1.85,0.48,1.88),new THREE.MeshStandardMaterial({{color:0xf472b6,roughness:0.75}}));
-          duvet.position.set(-3.25,0.36,-2.1);scene.add(duvet);
+          const winFrame=new THREE.Mesh(new THREE.BoxGeometry(0.1,2.2,1.6),new THREE.MeshStandardMaterial({{color:0xffffff}}));winFrame.position.set(-5.16,2.2,1.2);scene.add(winFrame);
+          const winGlass=new THREE.Mesh(new THREE.BoxGeometry(0.12,2.0,1.4),new THREE.MeshBasicMaterial({{color:0xfde68a}}));winGlass.position.set(-5.15,2.2,1.2);scene.add(winGlass);
+
+          for(let i=-4.9;i<=0.7;i+=0.52){{const b=new THREE.Mesh(new THREE.SphereGeometry(0.065,12,12),new THREE.MeshBasicMaterial({{color:0xfef08a}}));b.position.set(i,3.9,-3.14);scene.add(b);}}
+          const mirrorFrame=new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.72,0.06,36),new THREE.MeshStandardMaterial({{color:0xfbbf24,metalness:0.85,roughness:0.2}}));mirrorFrame.rotation.x=Math.PI/2;mirrorFrame.position.set(-4.3,2.1,-3.16);scene.add(mirrorFrame);
+          const mirrorGlass=new THREE.Mesh(new THREE.CylinderGeometry(0.64,0.64,0.07,36),new THREE.MeshStandardMaterial({{color:0xe0f2fe,metalness:0.95,roughness:0.05}}));mirrorGlass.rotation.x=Math.PI/2;mirrorGlass.position.set(-4.3,2.1,-3.15);scene.add(mirrorGlass);
+
+          const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,0.04,40),new THREE.MeshStandardMaterial({{color:0xfbcfe8,roughness:0.95}}));rug.position.set(-2.0,0.13,0.7);rug.receiveShadow=true;scene.add(rug);
+          const bedFrame=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.45,1.85),new THREE.MeshStandardMaterial({{color:0xffffff,roughness:0.4}}));bedFrame.position.set(-3.6,0.34,-2.1);bedFrame.castShadow=true;scene.add(bedFrame);
+          const headboard=new THREE.Mesh(new THREE.BoxGeometry(0.16,1.2,1.9),new THREE.MeshStandardMaterial({{color:0xf472b6,roughness:0.6}}));headboard.position.set(-4.82,0.75,-2.1);scene.add(headboard);
+          const duvet=new THREE.Mesh(new THREE.BoxGeometry(1.85,0.48,1.88),new THREE.MeshStandardMaterial({{color:0xf472b6,roughness:0.75}}));duvet.position.set(-3.25,0.36,-2.1);scene.add(duvet);
           [-2.55,-1.65].forEach(pz=>{{const pil=new THREE.Mesh(new THREE.SphereGeometry(0.32,16,12),new THREE.MeshStandardMaterial({{color:0xffe4e6}}));pil.scale.set(0.8,0.45,1.3);pil.position.set(-4.45,0.65,pz);scene.add(pil);}});
+
           const desk=new THREE.Mesh(new THREE.BoxGeometry(1.75,0.1,0.88),new THREE.MeshStandardMaterial({{color:0xfef3c7}}));desk.position.set(-0.4,1.05,-2.68);desk.castShadow=true;scene.add(desk);
           [[-1.15,-3.0],[0.35,-3.0],[-1.15,-2.35],[0.35,-2.35]].forEach(l=>{{const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.92,10),new THREE.MeshStandardMaterial({{color:0xfbbf24,metalness:0.8}}));leg.position.set(l[0],0.58,l[1]);scene.add(leg);}});
           const mac=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.4,0.03),new THREE.MeshStandardMaterial({{color:0xf472b6,emissive:0x9d174d,emissiveIntensity:0.4}}));mac.position.set(-0.4,1.3,-2.72);scene.add(mac);
-
-          const pihu=new THREE.Group();
+                    const pihu=new THREE.Group();
           const skin=new THREE.MeshStandardMaterial({{color:0xffdbac,roughness:0.35}});
           const dress=new THREE.MeshStandardMaterial({{color:"{house['outfit']}",roughness:0.35}});
           const hair=new THREE.MeshStandardMaterial({{color:0x1f110b,roughness:0.45}});
@@ -1002,18 +1005,20 @@ elif nav == "📅 6. Business Calendar":
             const glint=new THREE.Mesh(new THREE.SphereGeometry(0.011,8,8),new THREE.MeshBasicMaterial({{color:0xffffff}}));glint.position.set(ex+0.01,1.40,0.245);pihu.add(glint);
             const blush=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,10),new THREE.MeshBasicMaterial({{color:0xf472b6,transparent:true,opacity:0.55}}));blush.scale.set(1.2,0.6,0.3);blush.position.set(ex*1.6,1.33,0.21);pihu.add(blush);
           }});
-          [-0.21,0.21].forEach(ax=>{{const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.42,12),skin);arm.position.set(ax,0.96,0.02);arm.rotation.z=ax>0?-0.18:0.18;pihu.add(arm);}});
-                 const act="{action_state}";
+          const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.42,12),skin);armL.position.set(-0.21,0.96,0.02);armL.rotation.z=0.18;pihu.add(armL);
+          const armR=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.42,12),skin);armR.position.set(0.21,0.96,0.02);armR.rotation.z=-0.18;pihu.add(armR);
+
+          const act="{action_state}";
           let sleeping=false;
           if(act.includes("Sleeping")){{pihu.position.set(-3.5,0.72,-2.1);pihu.rotation.z=Math.PI/2;pihu.rotation.y=Math.PI/2;sleeping=true;}}
           else if(act.includes("desk")){{pihu.position.set(-0.4,0.12,-2.05);pihu.rotation.y=Math.PI;}}
-          else if(act.includes("Porsche")){{pihu.position.set(1.7,0.12,1.5);pihu.rotation.y=1.1;}}
+          else if(act.includes("Porsche")){{pihu.position.set(1.7,0.12,1.5);pihu.rotation.y=1.1;armR.rotation.z=-2.3;}}
           else{{pihu.position.set(-2.0,0.12,0.7);pihu.rotation.y=0.35;}}
           scene.add(pihu);
 
           if({str(porsche_parked).lower()}){{
             const gt3=new THREE.Group();gt3.position.set(3.45,0.12,0.25);gt3.rotation.y=-0.22;
-            const pinkPaint=new THREE.MeshPhysicalMaterial({{color:0xf9a8d4,metalness:0.35,roughness:0.10,clearcoat:1.0,clearcoatRoughness:0.04}});
+            const pinkPaint=new THREE.MeshPhysicalMaterial({{color:0xf9a8d4,metalness:0.38,roughness:0.09,clearcoat:1.0,clearcoatRoughness:0.04}});
             const carbonMat=new THREE.MeshStandardMaterial({{color:0x111827,metalness:0.65,roughness:0.25}});
             const shape=new THREE.Shape();
             shape.moveTo(-1.88,0.16);
@@ -1028,9 +1033,11 @@ elif nav == "📅 6. Business Calendar":
             bodyGeo.center();
             const bodyMesh=new THREE.Mesh(bodyGeo,pinkPaint);bodyMesh.position.y=0.58;bodyMesh.castShadow=true;gt3.add(bodyMesh);
 
-            [-0.72,0.72].forEach(fz=>{{
-              const fender=new THREE.Mesh(new THREE.SphereGeometry(0.48,20,16),pinkPaint);
-              fender.scale.set(1.45,0.65,0.42);fender.position.set(-1.12,0.44,fz);gt3.add(fender);
+            // GT3 RS Hood NACA Vents & Side Intake Scoops
+            [-0.28,0.28].forEach(vz=>{{const vent=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.03,0.18),carbonMat);vent.position.set(1.25,0.58,vz);vent.rotation.z=-0.22;gt3.add(vent);}});
+            [-0.76,0.76].forEach(fz=>{{
+              const fender=new THREE.Mesh(new THREE.SphereGeometry(0.48,20,16),pinkPaint);fender.scale.set(1.45,0.65,0.42);fender.position.set(-1.12,0.44,fz);gt3.add(fender);
+              const scoop=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.22,0.06),carbonMat);scoop.position.set(-0.68,0.42,fz);gt3.add(scoop);
             }});
             const splitter=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.05,1.56),carbonMat);splitter.position.set(1.84,0.18,0);gt3.add(splitter);
 
@@ -1054,7 +1061,9 @@ elif nav == "📅 6. Business Calendar":
               tire.rotation.x=Math.PI/2;tire.position.set(...w);gt3.add(tire);
               const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.21,0.26,24),new THREE.MeshStandardMaterial({{color:0x475569,metalness:0.9,roughness:0.15}}));
               rim.rotation.x=Math.PI/2;rim.position.set(...w);gt3.add(rim);
-              const lock=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.27,12),new THREE.MeshBasicMaterial({{color:0xf472b6}}));
+              const caliper=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.14,0.27),new THREE.MeshBasicMaterial({{color:0xec4899}}));
+              caliper.position.set(w[0]+0.06,w[1]+0.05,w[2]);gt3.add(caliper);
+              const lock=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.28,12),new THREE.MeshBasicMaterial({{color:0xf472b6}}));
               lock.rotation.x=Math.PI/2;lock.position.set(...w);gt3.add(lock);
             }});
             scene.add(gt3);
@@ -1063,14 +1072,14 @@ elif nav == "📅 6. Business Calendar":
           function loop(){{
             requestAnimationFrame(loop);
             controls.update();
+            chand.rotation.y+=0.004;
             if(!sleeping)pihu.position.y=0.12+Math.abs(Math.sin(Date.now()*0.0045))*0.04;
             renderer.render(scene,camera);
           }}
           loop();
         }}
         </script></body></html>"""
-        components.html(three_house_html, height=425, scrolling=False)
-
+        components.html(three_house_html, height=440, scrolling=False)
     with hc2:
         st.markdown("### 💧 Cozy Daily Trackers")
         house["water"] = st.slider("Water Glasses 💧", 0, 8, house.get("water", 4))
